@@ -6,7 +6,7 @@
 class Board {
 private:
 
-    int grid[GameConfig::BOARD_WIDTH][GameConfig::BOARD_HEIGHT]= {};
+    int grid[GameConfig::BOARD_HEIGHT][GameConfig::BOARD_WIDTH] = {};
 
 public:
     Board() { clear(); }

@@ -42,7 +42,36 @@ void Board::lockPiece(const Tetromino& piece) {
 
 
 int Board::clearFullLines() {
-    // מימוש מחיקת שורות מלאות
+	int linesCleared = 0;
+    int writeRow = GameConfig::BOARD_HEIGHT - 1;
+	bool isFullLine;
+    
+    for (int readRow = GameConfig::BOARD_HEIGHT - 1; readRow >= 0; --readRow) {
+        isFullLine = true;
+        for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+            if (grid[readRow][col] == 0) {
+                isFullLine = false;
+                break;
+            }
+        }
+        if (isFullLine) {
+            linesCleared++;
+        }
+        else {
+            if (readRow < writeRow) {
+                for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+                    grid[writeRow][col] = grid[readRow][col];
+                }
+            }
+            writeRow--;
+        }
+    }
+	for (int row = writeRow; row >= 0; --row) {
+		for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+			grid[row][col] = 0;
+		}
+	}
+    return linesCleared;
 }
 
 bool Board::addGarbageLines(int count) {
