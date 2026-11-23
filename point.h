@@ -1,8 +1,28 @@
-//
-// Created by אורי חלפון on 21/11/2026.
-//
+#pragma once
 
-#ifndef TETRIS_BATTLE_POINT_H
-#define TETRIS_BATTLE_POINT_H
+class Point {
+private:
+    int x;
+    int y;
+    char ch;
 
-#endif //TETRIS_BATTLE_POINT_H
+public:
+    Point();
+
+    Point(int _x, int _y, char _ch = '#');
+
+    // Getters & Setters
+    int getX() const { return x; }
+    int getY() const { return y; }
+    char getChar() const { return ch; }
+
+    void setX(int _x) { x = _x; }
+    void setY(int _y) { y = _y; }
+    void setChar(char _ch) { ch = _ch; }
+    void set(int _x, int _y, char _ch = '#');
+
+
+    void move(int dirX, int dirY);
+    void draw(char customChar = 0) const;
+    void erase() const;
+};
