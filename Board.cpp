@@ -11,30 +11,31 @@ void Board::clear() {
 
 
 bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) const {
-    for (int row = 0; row < GameConfig::PIECE_MATRIX_SIZE; ++row) {
-        for (int col = 0; col < GameConfig::PIECE_MATRIX_SIZE; ++col) {
-            if (piece.getCell(row, col) != 0) {
-                int boardX = piece.getX() + col + offsetX;
-                int boardY = piece.getY() + row + offsetY;
-                if (boardX < 0 || boardX >= GameConfig::BOARD_WIDTH || boardY < 0 || boardY >= GameConfig::BOARD_HEIGHT)
-                    return false;
-				if (grid[boardY][boardX] != 0)
-					return false;
-            }
+    for (int i = 0; i < 4; ++i) {
+        const Point& p = piece.getPoint(i);
+        int boardX = p.getX() + offsetX;
+        int boardY = p.getY() + offsetY;
+
+        if (boardX < 0 || boardX >= GameConfig::BOARD_WIDTH ||
+            boardY < 0 || boardY >= GameConfig::BOARD_HEIGHT) {
+            return false;
+        }
+        if (grid[boardY][boardX] != 0) {
+            return false;
         }
     }
-	return true;
+    return true;
 }
 
 void Board::lockPiece(const Tetromino& piece) {
-    for (int row = 0; row < GameConfig::PIECE_MATRIX_SIZE; ++row) {
-        for (int col = 0; col < GameConfig::PIECE_MATRIX_SIZE; ++col) {
-            if (piece.getCell(row, col) != 0) {
-                int boardX = piece.getX() + col;
-                int boardY = piece.getY() + row;
-                if (boardX >= 0 && boardX < GameConfig::BOARD_WIDTH && boardY >= 0 && boardY < GameConfig::BOARD_HEIGHT)
-                    grid[boardY][boardX] = piece.getType();
-            }
+    for (int i = 0; i < 4; ++i) {
+        const Point& p = piece.getPoint(i);
+        int boardX = p.getX();
+        int boardY = p.getY();
+
+        if (boardX >= 0 && boardX < GameConfig::BOARD_WIDTH &&
+            boardY >= 0 && boardY < GameConfig::BOARD_HEIGHT) {
+            grid[boardY][boardX] = piece.getType();
         }
     }
 }
@@ -75,5 +76,37 @@ int Board::clearFullLines() {
 }
 
 bool Board::addGarbageLines(int count) {
-    // מימוש הוספת שורות זבל
+    if (count <= 0)
+        return true;
+
+    if (count > GameConfig::BOARD_HEIGHT)
+        count = GameConfig::BOARD_HEIGHT;
+
+    for (int i = 0; i < count; ++i) {
+        for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+            if (grid[i][col] != 0) {
+                return false;
+            }
+        }
+    }
+    for (int row = 0; row < GameConfig::BOARD_HEIGHT - count; ++row) {
+		for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+			grid[row][col] = grid[row + count][col];
+        }
+    }
+    int hole1 = rand() % GameConfig::BOARD_WIDTH;
+    int hole2 = rand() % GameConfig::BOARD_WIDTH;
+
+    while (hole2 == hole1)
+        hole2 = rand() % GameConfig::BOARD_WIDTH;
+
+	for (int row = GameConfig::BOARD_HEIGHT - count; row < GameConfig::BOARD_HEIGHT; ++row) {
+		for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+			if (col != hole1 && col != hole2) 
+			    grid[row][col] = GameConfig::GARBAGE_CELL;
+            else
+                grid[row][col] = 0;
+		}
+	}
+    return true;
 }
