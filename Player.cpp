@@ -11,8 +11,6 @@ Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSeq
     }
 }
 
-
-
 void Player::init() {
     score = 0;
     gameOver = false;
@@ -25,7 +23,6 @@ void Player::init() {
 
 void Player::spawnNewPiece() {
     currentPieceIndex++;
-
 
     nextPiece.erase(boardLeftX, boardTopY);
 
@@ -41,6 +38,7 @@ void Player::spawnNewPiece() {
         currentPiece.draw(boardLeftX, boardTopY);
     }
 }
+
 void Player::tryMove(int dx, int dy) {
     if (board.isValidPosition(currentPiece, dx, dy)) {
         currentPiece.erase(boardLeftX, boardTopY);
@@ -169,13 +167,11 @@ void Player::receiveGarbageLines(int count) {
     }
 }
 
-
 void Player::drawFull() const {
     board.drawBorders(boardLeftX, boardTopY);
     board.draw(boardLeftX, boardTopY);
     updateScoreDisplay();
 
-    // כותרת וציור של החלק הבא בצד
     gotoxy(boardLeftX + 12, boardTopY + 1);
     std::cout << "NEXT:";
     nextPiece.draw(boardLeftX, boardTopY);
