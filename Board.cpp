@@ -1,5 +1,6 @@
 #include <iostream>
 #include "Board.h"
+#include "point.h"
 
 void Board::clear() {
     for (int i = 0; i < GameConfig::BOARD_HEIGHT; i++) {
