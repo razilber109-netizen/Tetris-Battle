@@ -1,0 +1,48 @@
+#ifndef TETRIS_BATTLE_PLAYER_H
+    #define TETRIS_BATTLE_PLAYER_H 
+
+    #include "Board.h"
+    #include "Tetromino.h"
+    #include "GameConfig.h"
+
+    class Player {
+    public:
+        enum KeyIndex {
+            KEY_LEFT = 0,
+            KEY_RIGHT,
+            KEY_ROTATE_CW,   
+            KEY_ROTATE_CCW,  
+            KEY_DROP,        
+            KEY_HARD_DROP,   
+            NUM_KEYS = 6
+        };
+
+        Player(int boardX, int boardY, const char playerKeys[NUM_KEYS]);
+        void init();
+        bool handleKeyPress(char key);
+        int  updateStep(); 
+        void receiveGarbageLines(int count);
+        void drawFull() const;          
+        void updateScoreDisplay() const;
+        bool isGameOver() const { return gameOver; }
+        int  getScore() const { return score; }
+        void setNextPiece(TetrominoType nextType);
+
+    private:
+        int boardLeftX;
+        int boardTopY;
+        int score;
+        bool gameOver;
+        char keys[NUM_KEYS];
+        Board board;
+        Tetromino currentPiece;
+        Tetromino nextPiece;
+
+     
+        void spawnNewPiece();
+        int  lockAndProcessLines();
+        void tryMove(int dx, int dy);
+        void tryRotate(bool clockwise);
+        int  executeHardDrop();
+    };
+#endif // TETRIS_BATTLE_PLAYER_H

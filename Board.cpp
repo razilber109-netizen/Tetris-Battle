@@ -1,6 +1,7 @@
 #include <iostream>
 #include "Board.h"
 #include "point.h"
+#include "io_utils.h"
 
 void Board::clear() {
     for (int i = 0; i < GameConfig::BOARD_HEIGHT; i++) {
@@ -110,4 +111,36 @@ bool Board::addGarbageLines(int count) {
 		}
 	}
     return true;
+}
+
+void Board::drawBorders(int leftX, int topY) const {
+    for (int r = 0; r < GameConfig::BOARD_HEIGHT; ++r) {
+        gotoxy(leftX - 1, topY + r);
+        std::cout << '|';
+
+        gotoxy(leftX + GameConfig::BOARD_WIDTH, topY + r);
+        std::cout << '|';
+    }
+
+    gotoxy(leftX - 1, topY + GameConfig::BOARD_HEIGHT);
+    for (int c = 0; c <= GameConfig::BOARD_WIDTH + 1; ++c) {
+        std::cout << '-';
+    }
+}
+
+void Board::draw(int leftX, int topY) const {
+    for (int r = 0; r < GameConfig::BOARD_HEIGHT; ++r) {
+        for (int c = 0; c < GameConfig::BOARD_WIDTH; ++c) {
+            gotoxy(leftX + c, topY + r);
+            if (grid[r][c] == GameConfig::EMPTY_CELL) {
+                std::cout << ' ';
+            }
+            else if (grid[r][c] == GameConfig::GARBAGE_CELL) {
+                std::cout << '%'; 
+            }
+            else {
+                std::cout << '#'; 
+            }
+        }
+    }
 }
