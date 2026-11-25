@@ -21,6 +21,7 @@ TetrominoType PieceSequence::generateRandomType() const {
         case 5: return TetrominoType::J;
         case 6: return TetrominoType::L;
         default: return TetrominoType::I;
+    }
 }
 
 TetrominoType PieceSequence::getPieceAt(size_t index) {
