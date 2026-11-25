@@ -28,7 +28,6 @@
         void updateScoreDisplay() const;
         bool isGameOver() const { return gameOver; }
         int  getScore() const { return score; }
-        void setNextPiece(TetrominoType nextType);
 
     private:
         int boardLeftX;
@@ -42,7 +41,6 @@
         Tetromino currentPiece;
         Tetromino nextPiece;
 
-     
         void spawnNewPiece();
         int  lockAndProcessLines();
         void tryMove(int dx, int dy);

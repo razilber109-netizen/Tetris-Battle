@@ -11,11 +11,11 @@ static const char P2_KEYS[Player::NUM_KEYS] = { 'j', 'l', 'i', 'u', 'k', 'm' };
 
 GameManager::GameManager()
     : pieceSequence(),
-    player1(GameConfig::PLAYER1_X, GameConfig::BOARDS_Y, P1_KEYS),
-    player2(GameConfig::PLAYER2_X, GameConfig::BOARDS_Y, P2_KEYS),
+    player1(GameConfig::PLAYER1_X, GameConfig::BOARDS_Y, P1_KEYS, pieceSequence),
+    player2(GameConfig::PLAYER2_X, GameConfig::BOARDS_Y, P2_KEYS, pieceSequence),
     isGamePaused(false),
     isColorMode(true) {
-   
+    // אתחול מחולל המספרים האקראיים כדי שהמשחק לא יחזור על עצמו
     srand((unsigned int)time(nullptr));
 }
 
