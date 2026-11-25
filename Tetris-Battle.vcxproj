@@ -133,6 +133,9 @@
   <ItemGroup>
     <ClCompile Include="Board.cpp" />
     <ClCompile Include="GameManager.cpp" />
+    <ClCompile Include="io_utils.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="PieceSequence.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="point.cpp" />
     <ClCompile Include="Tetromino.cpp" />
@@ -141,6 +144,8 @@
     <ClInclude Include="Board.h" />
     <ClInclude Include="GameConfig.h" />
     <ClInclude Include="GameManager.h" />
+    <ClInclude Include="io_utils.h" />
+    <ClInclude Include="PieceSequence.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="point.h" />
     <ClInclude Include="Tetromino.h" />

@@ -3,27 +3,36 @@
 
     class GameConfig {
     public:
-        // Console dimensions
+        // מידות המסך בקונסולה (לפי דרישות התרגיל)
         static constexpr int SCREEN_WIDTH = 80;
         static constexpr int SCREEN_HEIGHT = 25;
 
-        // Board dimensions
+        // מידות לוח המשחק
         static constexpr int BOARD_WIDTH = 10;
         static constexpr int BOARD_HEIGHT = 20;
 
-        // Piece & cell values
+        // מיקומי הלוחות במסך (מותאם למסך 80 עמודות כך שיהיה ממורכז ויפה)
+        static constexpr int PLAYER1_X = 12; // עמודת ההתחלה של לוח שחקן 1 (שמאל)
+        static constexpr int PLAYER2_X = 48; // עמודת ההתחלה של לוח שחקן 2 (ימין)
+        static constexpr int BOARDS_Y = 2;  // שורת ההתחלה של שני הלוחות מלמעלה
+
+        // זמנים ומהירות המשחק במילישניות
+        static constexpr int SLEEP_MS = 50; // זמן המתנה בין בדיקות מקלדת (תגובתיות גבוהה)
+        static constexpr int TICKS_PER_STEP = 6;  // כל כמה מחזורים החלק יורד שורה (6 * 50ms = 300ms)
+
+        // גדלי חלקים ותאים
         static constexpr int PIECE_SIZE = 4;
         static constexpr int EMPTY_CELL = 0;
         static constexpr int GARBAGE_CELL = 8;
 
-        // Scoring
+        // ניקוד (Scoring)
         static constexpr int SCORE_SINGLE = 100;
         static constexpr int SCORE_DOUBLE = 300;
         static constexpr int SCORE_TRIPLE = 500;
         static constexpr int SCORE_TETRIS = 800;
         static constexpr int SCORE_HARD_DROP = 20;
 
-        // Garbage lines sent by lines cleared
+        // כמות שורות זבל שנשלחות ליריב לפי מספר שורות שנוקו
         static constexpr int GARBAGE_SINGLE = 0;
         static constexpr int GARBAGE_DOUBLE = 1;
         static constexpr int GARBAGE_TRIPLE = 2;

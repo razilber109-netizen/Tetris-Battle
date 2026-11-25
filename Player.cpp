@@ -3,25 +3,28 @@
 #include <cctype>
 #include <iostream>
 
-Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS])
-    : boardLeftX(boardX), boardTopY(boardY), score(0), gameOver(false), board() {
+Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq)
+    : boardLeftX(boardX), boardTopY(boardY), score(0), gameOver(false),
+    sequence(seq), currentPieceIndex(0), board() {
     for (int i = 0; i < NUM_KEYS; ++i) {
         keys[i] = (char)tolower(playerKeys[i]);
     }
 }
 
+
 void Player::init() {
     score = 0;
     gameOver = false;
+    currentPieceIndex = 0;
     board.clear();
-}
-
-void Player::setNextPiece(TetrominoType nextType) {
-    nextPiece = Tetromino(nextType, 4, 0);
+    spawnNewPiece();
 }
 
 void Player::spawnNewPiece() {
-    currentPiece = nextPiece;
+    TetrominoType nextType = sequence.getPieceAt(currentPieceIndex);
+    currentPieceIndex++;
+
+    currentPiece = Tetromino(nextType, 4, 0);
 
     if (!board.isValidPosition(currentPiece, 0, 0)) {
         gameOver = true;

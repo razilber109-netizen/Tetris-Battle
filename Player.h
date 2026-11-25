@@ -4,6 +4,8 @@
     #include "Board.h"
     #include "Tetromino.h"
     #include "GameConfig.h"
+    #include "PieceSequence.h"
+
 
     class Player {
     public:
@@ -17,7 +19,7 @@
             NUM_KEYS = 6
         };
 
-        Player(int boardX, int boardY, const char playerKeys[NUM_KEYS]);
+        Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq);
         void init();
         bool handleKeyPress(char key);
         int  updateStep(); 
@@ -34,6 +36,8 @@
         int score;
         bool gameOver;
         char keys[NUM_KEYS];
+        PieceSequence& sequence;
+        size_t currentPieceIndex;
         Board board;
         Tetromino currentPiece;
         Tetromino nextPiece;
