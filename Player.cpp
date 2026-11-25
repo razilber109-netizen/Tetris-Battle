@@ -28,9 +28,9 @@ void Player::spawnNewPiece() {
 
 
     nextPiece.erase(boardLeftX, boardTopY);
-ֿ
+
     currentPiece = nextPiece;
-    currentPiece.move(-8, -2); ֿ
+    currentPiece.move(-8, -2);
 
     nextPiece = Tetromino(sequence.getPieceAt(currentPieceIndex + 1), 12, 2);
     nextPiece.draw(boardLeftX, boardTopY);
