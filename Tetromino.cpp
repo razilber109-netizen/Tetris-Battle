@@ -1,113 +1,108 @@
 #include "Tetromino.h"
-#include <cstring>
-
 
 Tetromino::Tetromino() : Tetromino(TetrominoType::NONE, 0, 0) {}
 
-Tetromino::Tetromino(TetrominoType _type, int startX, int startY)
-    : x(startX), y(startY), type(_type), rotationState(0) {
-    initShapeMatrix();
+Tetromino::Tetromino(TetrominoType _type, int startX, int startY) : type(_type) {
+    initShape(startX, startY);
 }
 
-
-void Tetromino::initShapeMatrix() {
-    // איפוס המטריצה
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            shape[r][c] = 0;
-        }
-    }
-
-    int t = static_cast<int>(type);
-
+void Tetromino::initShape(int startX, int startY) {
     switch (type) {
         case TetrominoType::I:
-            shape[1][0] = t; shape[1][1] = t; shape[1][2] = t; shape[1][3] = t;
+            body[0].set(startX,     startY);
+            body[1].set(startX + 1, startY); // Pivot
+            body[2].set(startX + 2, startY);
+            body[3].set(startX + 3, startY);
             break;
         case TetrominoType::O:
-            shape[1][1] = t; shape[1][2] = t;
-            shape[2][1] = t; shape[2][2] = t;
+            body[0].set(startX,     startY);
+            body[1].set(startX + 1, startY);
+            body[2].set(startX,     startY + 1);
+            body[3].set(startX + 1, startY + 1);
             break;
         case TetrominoType::T:
-            shape[1][1] = t;
-            shape[2][0] = t; shape[2][1] = t; shape[2][2] = t;
+            body[0].set(startX,     startY);
+            body[1].set(startX + 1, startY); // Pivot
+            body[2].set(startX + 2, startY);
+            body[3].set(startX + 1, startY + 1);
             break;
         case TetrominoType::S:
-            shape[1][1] = t; shape[1][2] = t;
-            shape[2][0] = t; shape[2][1] = t;
+            body[0].set(startX + 1, startY);
+            body[1].set(startX + 1, startY + 1); // Pivot
+            body[2].set(startX + 2, startY);
+            body[3].set(startX,     startY + 1);
             break;
         case TetrominoType::Z:
-            shape[1][0] = t; shape[1][1] = t;
-            shape[2][1] = t; shape[2][2] = t;
+            body[0].set(startX,     startY);
+            body[1].set(startX + 1, startY + 1); // Pivot
+            body[2].set(startX + 1, startY);
+            body[3].set(startX + 2, startY + 1);
             break;
         case TetrominoType::J:
-            shape[1][0] = t;
-            shape[2][0] = t; shape[2][1] = t; shape[2][2] = t;
+            body[0].set(startX,     startY);
+            body[1].set(startX + 1, startY + 1); // Pivot
+            body[2].set(startX,     startY + 1);
+            body[3].set(startX + 2, startY + 1);
             break;
         case TetrominoType::L:
-            shape[1][2] = t;
-            shape[2][0] = t; shape[2][1] = t; shape[2][2] = t;
+            body[0].set(startX + 2, startY);
+            body[1].set(startX + 1, startY + 1); // Pivot
+            body[2].set(startX,     startY + 1);
+            body[3].set(startX + 2, startY + 1);
             break;
         case TetrominoType::NONE:
         default:
+            for (int i = 0; i < BLOCKS_COUNT; ++i) {
+                body[i].set(0, 0, ' ');
+            }
             break;
     }
 }
 
-
-void Tetromino::rotateClockwise() {
-    if (type == TetrominoType::O) return;
-
-    int temp[MATRIX_SIZE][MATRIX_SIZE];
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            temp[c][MATRIX_SIZE - 1 - r] = shape[r][c];
-        }
+void Tetromino::move(int dirX, int dirY) {
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        body[i].move(dirX, dirY);
     }
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            shape[r][c] = temp[r][c];
-        }
-    }
-    rotationState = (rotationState + 1) % 4;
 }
 
+void Tetromino::rotateClockwise() {
+    if (type == TetrominoType::O || type == TetrominoType::NONE) return;
+
+    int px = body[1].getX();
+    int py = body[1].getY();
+
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        int dx = body[i].getX() - px;
+        int dy = body[i].getY() - py;
+        body[i].setX(px - dy);
+        body[i].setY(py + dx);
+    }
+}
 
 void Tetromino::rotateCounterClockwise() {
-    if (type == TetrominoType::O) return;
+    if (type == TetrominoType::O || type == TetrominoType::NONE) return;
 
-    int temp[MATRIX_SIZE][MATRIX_SIZE];
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            temp[MATRIX_SIZE - 1 - c][r] = shape[r][c];
-        }
+    int px = body[1].getX();
+    int py = body[1].getY();
+
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        int dx = body[i].getX() - px;
+        int dy = body[i].getY() - py;
+        body[i].setX(px + dy);
+        body[i].setY(py - dx);
     }
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            shape[r][c] = temp[r][c];
-        }
-    }
-    rotationState = (rotationState + 3) % 4;
 }
 
 void Tetromino::draw(int boardLeftX, int boardTopY) const {
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            if (shape[r][c] != 0) {
-                Point p(boardLeftX + x + c, boardTopY + y + r, '#');
-                p.draw();
-            }
-        }
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), body[i].getChar());
+        screenPoint.draw();
     }
 }
 
 void Tetromino::erase(int boardLeftX, int boardTopY) const {
-    for (int r = 0; r < MATRIX_SIZE; ++r) {
-        for (int c = 0; c < MATRIX_SIZE; ++c) {
-            if (shape[r][c] != 0) {
-                Point p(boardLeftX + x + c, boardTopY + y + r, ' ');
-                p.draw();
-            }
-        }
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), ' ');
+        screenPoint.draw();
     }
 }

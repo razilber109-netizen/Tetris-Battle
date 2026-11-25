@@ -1,6 +1,5 @@
 #pragma once
 #include "Point.h"
-#include <vector>
 
 enum class TetrominoType {
     NONE = 0,
@@ -15,32 +14,26 @@ enum class TetrominoType {
 
 class Tetromino {
 public:
-    static constexpr int MATRIX_SIZE = 4;
+    static constexpr int BLOCKS_COUNT = 4;
 
 private:
-    int x;
-    int y;
+    Point body[BLOCKS_COUNT];
     TetrominoType type;
-    int rotationState;
-    int shape[MATRIX_SIZE][MATRIX_SIZE];
-    void initShapeMatrix();
+
+    void initShape(int startX, int startY);
 
 public:
     Tetromino();
+    Tetromino(TetrominoType _type, int startX = 4, int startY = 0);
 
-    Tetromino(TetrominoType _type, int startX = 3, int startY = 0);
-
-    int getX() const { return x; }
-    int getY() const { return y; }
     int getType() const { return static_cast<int>(type); }
-    int getCell(int row, int col) const { return shape[row][col]; }
+    const Point& getPoint(int index) const { return body[index]; }
 
-
-    void moveLeft() { x--; }
-    void moveRight() { x++; }
-    void moveDown() { y++; }
-    void moveUp() { y--; }
-
+    void move(int dirX, int dirY);
+    void moveLeft()  { move(-1, 0); }
+    void moveRight() { move(1, 0); }
+    void moveDown()  { move(0, 1); }
+    void moveUp()    { move(0, -1); }
 
     void rotateClockwise();
     void rotateCounterClockwise();
