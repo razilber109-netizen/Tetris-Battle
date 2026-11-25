@@ -9,7 +9,7 @@ int main() {
     hideCursor();
     srand(static_cast<unsigned int>(time(nullptr)));
     GameManager game;
-    game.showMenu();
+    game.run();
 
     return 0;
 }

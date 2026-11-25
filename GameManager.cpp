@@ -133,10 +133,6 @@ void GameManager::startNewGame() {
     player1.init();
     player2.init();
 
-    TetrominoType firstPiece = getRandomPiece();
-    player1.setNextPiece(firstPiece);
-    player2.setNextPiece(firstPiece);
-
     clearScreen();
 
     player1.drawFull();
