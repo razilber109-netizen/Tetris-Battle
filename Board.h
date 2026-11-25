@@ -16,7 +16,7 @@
         bool isValidPosition(const Tetromino& piece, int offsetX = 0, int offsetY = 0) const;
         void lockPiece(const Tetromino& piece);
         int clearFullLines();
-        bool addGarbageLines(int count); // Returns false if player tops out
+        bool addGarbageLines(int count);
 
         int getCell(int row, int col) const {
             if (row < 0 || row >= GameConfig::BOARD_HEIGHT || col < 0 || col >= GameConfig::BOARD_WIDTH) {

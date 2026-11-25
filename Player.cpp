@@ -1,0 +1,174 @@
+#include "Player.h"
+#include "io_utils.h"
+#include <cctype>
+#include <iostream>
+
+Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS])
+    : boardLeftX(boardX), boardTopY(boardY), score(0), gameOver(false), board() {
+    for (int i = 0; i < NUM_KEYS; ++i) {
+        keys[i] = (char)tolower(playerKeys[i]);
+    }
+}
+
+void Player::init() {
+    score = 0;
+    gameOver = false;
+    board.clear();
+}
+
+void Player::setNextPiece(TetrominoType nextType) {
+    nextPiece = Tetromino(nextType, 4, 0);
+}
+
+void Player::spawnNewPiece() {
+    currentPiece = nextPiece;
+
+    if (!board.isValidPosition(currentPiece, 0, 0)) {
+        gameOver = true;
+    }
+    else {
+        currentPiece.draw(boardLeftX, boardTopY);
+    }
+}
+
+void Player::tryMove(int dx, int dy) {
+    if (board.isValidPosition(currentPiece, dx, dy)) {
+        currentPiece.erase(boardLeftX, boardTopY);
+        currentPiece.move(dx, dy);
+        currentPiece.draw(boardLeftX, boardTopY);
+    }
+}
+
+void Player::tryRotate(bool clockwise) {
+    Tetromino temp = currentPiece;
+    if (clockwise) {
+        temp.rotateClockwise();
+    }
+    else {
+        temp.rotateCounterClockwise();
+    }
+
+    if (board.isValidPosition(temp, 0, 0)) {
+        currentPiece.erase(boardLeftX, boardTopY);
+        currentPiece = temp;
+        currentPiece.draw(boardLeftX, boardTopY);
+    }
+}
+
+int Player::executeHardDrop() {
+    int dropDistance = 0;
+    while (board.isValidPosition(currentPiece, 0, dropDistance + 1)) {
+        dropDistance++;
+    }
+
+    if (dropDistance > 0) {
+        currentPiece.erase(boardLeftX, boardTopY);
+        currentPiece.move(0, dropDistance);
+        currentPiece.draw(boardLeftX, boardTopY);
+    }
+
+    score += GameConfig::SCORE_HARD_DROP;
+    updateScoreDisplay();
+
+    return lockAndProcessLines();
+}
+
+bool Player::handleKeyPress(char inputKey) {
+    if (gameOver) return false;
+
+    char k = (char)tolower(inputKey);
+
+    if (k == keys[KEY_LEFT]) {
+        tryMove(-1, 0);
+        return true;
+    }
+    if (k == keys[KEY_RIGHT]) {
+        tryMove(1, 0);
+        return true;
+    }
+    if (k == keys[KEY_ROTATE_CW]) {
+        tryRotate(true);
+        return true;
+    }
+    if (k == keys[KEY_ROTATE_CCW]) {
+        tryRotate(false);
+        return true;
+    }
+    if (k == keys[KEY_DROP]) {
+        if (board.isValidPosition(currentPiece, 0, 2)) {
+            tryMove(0, 2);
+        }
+        else if (board.isValidPosition(currentPiece, 0, 1)) {
+            tryMove(0, 1);
+        }
+        return true;
+    }
+    if (k == keys[KEY_HARD_DROP]) {
+        executeHardDrop();
+        return true;
+    }
+
+    return false;
+}
+
+int Player::updateStep() {
+    if (gameOver) return 0;
+
+    if (board.isValidPosition(currentPiece, 0, 1)) {
+        tryMove(0, 1);
+        return 0;
+    }
+
+    return lockAndProcessLines();
+}
+
+int Player::lockAndProcessLines() {
+    board.lockPiece(currentPiece);
+
+    int cleared = board.clearFullLines();
+
+    switch (cleared) {
+    case 1: score += GameConfig::SCORE_SINGLE; break;
+    case 2: score += GameConfig::SCORE_DOUBLE; break;
+    case 3: score += GameConfig::SCORE_TRIPLE; break;
+    case 4: score += GameConfig::SCORE_TETRIS; break;
+    default: break;
+    }
+
+    if (cleared > 0) {
+        updateScoreDisplay();
+        board.draw(boardLeftX, boardTopY);
+    }
+
+    spawnNewPiece();
+
+    return cleared;
+}
+
+void Player::receiveGarbageLines(int count) {
+    if (gameOver || count <= 0) return;
+
+    bool survived = board.addGarbageLines(count);
+    if (!survived) {
+        gameOver = true;
+    }
+
+    board.draw(boardLeftX, boardTopY);
+    if (!gameOver) {
+        currentPiece.draw(boardLeftX, boardTopY);
+    }
+}
+
+void Player::drawFull() const {
+    board.drawBorders(boardLeftX, boardTopY);
+    board.draw(boardLeftX, boardTopY);
+    updateScoreDisplay();
+    if (!gameOver) {
+        currentPiece.draw(boardLeftX, boardTopY);
+    }
+}
+
+void Player::updateScoreDisplay() const {
+    gotoxy(boardLeftX, boardTopY - 1);
+    std::cout << "Score: " << score << "   ";
+}

@@ -133,6 +133,7 @@
   <ItemGroup>
     <ClCompile Include="Board.cpp" />
     <ClCompile Include="GameManager.cpp" />
+    <ClCompile Include="Player.cpp" />
     <ClCompile Include="point.cpp" />
     <ClCompile Include="Tetromino.cpp" />
     <ClCompile Include="Utils.cpp" />
