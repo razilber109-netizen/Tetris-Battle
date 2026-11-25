@@ -12,28 +12,35 @@ Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSeq
 }
 
 
+
 void Player::init() {
     score = 0;
     gameOver = false;
     currentPieceIndex = 0;
     board.clear();
-    spawnNewPiece();
+
+    currentPiece = Tetromino(sequence.getPieceAt(currentPieceIndex), 4, 0);
+    nextPiece = Tetromino(sequence.getPieceAt(currentPieceIndex + 1), 12, 2);
 }
 
 void Player::spawnNewPiece() {
-    TetrominoType nextType = sequence.getPieceAt(currentPieceIndex);
     currentPieceIndex++;
 
-    currentPiece = Tetromino(nextType, 4, 0);
+
+    nextPiece.erase(boardLeftX, boardTopY);
+ֿ
+    currentPiece = nextPiece;
+    currentPiece.move(-8, -2); ֿ
+
+    nextPiece = Tetromino(sequence.getPieceAt(currentPieceIndex + 1), 12, 2);
+    nextPiece.draw(boardLeftX, boardTopY);
 
     if (!board.isValidPosition(currentPiece, 0, 0)) {
         gameOver = true;
-    }
-    else {
+    } else {
         currentPiece.draw(boardLeftX, boardTopY);
     }
 }
-
 void Player::tryMove(int dx, int dy) {
     if (board.isValidPosition(currentPiece, dx, dy)) {
         currentPiece.erase(boardLeftX, boardTopY);
@@ -162,10 +169,17 @@ void Player::receiveGarbageLines(int count) {
     }
 }
 
+
 void Player::drawFull() const {
     board.drawBorders(boardLeftX, boardTopY);
     board.draw(boardLeftX, boardTopY);
     updateScoreDisplay();
+
+    // כותרת וציור של החלק הבא בצד
+    gotoxy(boardLeftX + 12, boardTopY + 1);
+    std::cout << "NEXT:";
+    nextPiece.draw(boardLeftX, boardTopY);
+
     if (!gameOver) {
         currentPiece.draw(boardLeftX, boardTopY);
     }
