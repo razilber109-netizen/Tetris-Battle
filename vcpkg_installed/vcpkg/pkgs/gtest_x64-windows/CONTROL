@@ -1,0 +1,7 @@
+Package: gtest
+Version: 1.18.0
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: x64-windows
+Multi-Arch: same
+Abi: 7ec13a35e5e43b7c45d74d163c94a0cad116fbdd809a4dd9a644dd9154c4a65f
+Description: Google Testing and Mocking Framework

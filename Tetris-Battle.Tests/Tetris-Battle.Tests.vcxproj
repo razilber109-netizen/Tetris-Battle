@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+	<ProjectConfiguration Include="Debug|x64">
+	  <Configuration>Debug</Configuration>
+	  <Platform>x64</Platform>
+	</ProjectConfiguration>
+	<ProjectConfiguration Include="Release|x64">
+	  <Configuration>Release</Configuration>
+	  <Platform>x64</Platform>
+	</ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+	<VCProjectVersion>18.0</VCProjectVersion>
+	<ProjectGuid>{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}</ProjectGuid>
+	<Keyword>Win32Proj</Keyword>
+	<VcpkgEnableManifest>true</VcpkgEnableManifest>
+	<VcpkgManifestRoot>$(ProjectDir)..</VcpkgManifestRoot>
+	<VcpkgTriplet>x64-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+	<ConfigurationType>Application</ConfigurationType>
+	<UseDebugLibraries>true</UseDebugLibraries>
+	<PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+	<ConfigurationType>Application</ConfigurationType>
+	<UseDebugLibraries>false</UseDebugLibraries>
+	<PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+	<Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+	<Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+	<ClCompile>
+	  <WarningLevel>Level3</WarningLevel>
+	  <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+		<AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\vcpkg_installed\vcpkg\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+	  <AdditionalLibraryDirectories>$(ProjectDir)..\vcpkg_installed\vcpkg\debug\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+	</ClCompile>
+	<Link>
+	  <SubSystem>Console</SubSystem>
+	  <GenerateDebugInformation>true</GenerateDebugInformation>
+	  <AdditionalDependencies>gtest.lib;gtest_main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+	</Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+	<ClCompile>
+	  <WarningLevel>Level3</WarningLevel>
+	  <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+		<AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\vcpkg_installed\vcpkg\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+	  <AdditionalLibraryDirectories>$(ProjectDir)..\vcpkg_installed\vcpkg\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+	</ClCompile>
+	<Link>
+	  <SubSystem>Console</SubSystem>
+	  <GenerateDebugInformation>true</GenerateDebugInformation>
+	  <AdditionalDependencies>gtest.lib;gtest_main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+	</Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+	<ClCompile Include="Tetris-Battle.Tests.cpp" />
+	<ClCompile Include="..\Board.cpp" />
+	<ClCompile Include="..\io_utils.cpp" />
+	<ClCompile Include="..\PieceSequence.cpp" />
+	<ClCompile Include="..\Player.cpp" />
+	<ClCompile Include="..\point.cpp" />
+	<ClCompile Include="..\Tetromino.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+	<ClInclude Include="..\Board.h" />
+	<ClInclude Include="..\GameConfig.h" />
+	<ClInclude Include="..\io_utils.h" />
+	<ClInclude Include="..\PieceSequence.h" />
+	<ClInclude Include="..\Player.h" />
+	<ClInclude Include="..\point.h" />
+	<ClInclude Include="..\Tetromino.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+	<Import Project="$(VcpkgRoot)\scripts\buildsystems\msbuild\vcpkg.targets" Condition="Exists('$(VcpkgRoot)\scripts\buildsystems\msbuild\vcpkg.targets')" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

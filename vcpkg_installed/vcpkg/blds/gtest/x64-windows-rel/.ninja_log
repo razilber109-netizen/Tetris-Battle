@@ -1,0 +1,17 @@
+# ninja log v7
+129	1641	8173937681593346	googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.obj	563642c76c674ace
+107	1992	8173937681383161	googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.obj	244622365dfe3a36
+85	2992	8173937681161142	googlemock/CMakeFiles/gmock_main.dir/src/gmock-all.cc.obj	b2a2555e90b2dd22
+42	3042	8173937680725900	googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.obj	b6b187846377f5a5
+14	6340	8173937680444720	googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.obj	61776d02d0044b6e
+64	6410	8173937680941143	googlemock/CMakeFiles/gmock_main.dir/__/googletest/src/gtest-all.cc.obj	48b02fd3f0afb5bc
+6340	6697	8173937746803800	bin/gtest.dll	ae6a4e48746148ad
+6340	6697	8173937746803800	lib/gtest.lib	ae6a4e48746148ad
+6411	6774	8173937747528960	bin/gmock_main.dll	d93b7e0444dee5a3
+6411	6774	8173937747528960	lib/gmock_main.lib	d93b7e0444dee5a3
+6698	6969	8173937749509427	bin/gtest_main.dll	c217f4bb23ae797d
+6698	6969	8173937749509427	lib/gtest_main.lib	c217f4bb23ae797d
+26	7858	8173937680564797	googlemock/CMakeFiles/gmock.dir/__/googletest/src/gtest-all.cc.obj	d9ae4289341794d7
+7858	8174	8173937761628457	bin/gmock.dll	96fe5066ba69cbcb
+7858	8174	8173937761628457	lib/gmock.lib	96fe5066ba69cbcb
+8174	9595	8173937762051263	CMakeFiles/install.util	4876ef702c2d8ce8

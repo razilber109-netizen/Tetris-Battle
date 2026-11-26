@@ -1,0 +1,9 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/razil/source/repos/Tetris-Battle/vcpkg_installed/vcpkg/blds/gtest/x64-windows-dbg/cmake_install.cmake",
+		"C:/Users/razil/source/repos/Tetris-Battle/vcpkg_installed/vcpkg/blds/gtest/x64-windows-dbg/googlemock/cmake_install.cmake",
+		"C:/Users/razil/source/repos/Tetris-Battle/vcpkg_installed/vcpkg/blds/gtest/x64-windows-dbg/googletest/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
