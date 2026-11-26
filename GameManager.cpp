@@ -15,7 +15,7 @@ GameManager::GameManager()
     player2(GameConfig::PLAYER2_X, GameConfig::BOARDS_Y, P2_KEYS, pieceSequence),
     isGamePaused(false),
     isColorMode(true) {
-    // אתחול מחולל המספרים האקראיים כדי שהמשחק לא יחזור על עצמו
+    
     srand((unsigned int)time(nullptr));
 }
 
@@ -52,6 +52,7 @@ void GameManager::run() {
             }
             break;
         case '3':
+
             isColorMode = !isColorMode;
             break;
         case '8':
