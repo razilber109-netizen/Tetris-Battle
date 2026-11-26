@@ -4,7 +4,7 @@
 #include <iostream>
 
 Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq)
-    : boardLeftX(boardX), boardTopY(boardY), score(0), gameOver(false),
+    : boardLeftX(boardX), boardTopY(boardY), score(0), gameOver(false), colorMode(true),
     sequence(seq), currentPieceIndex(0), board() {
     for (int i = 0; i < NUM_KEYS; ++i) {
         keys[i] = (char)tolower(playerKeys[i]);
@@ -30,12 +30,12 @@ void Player::spawnNewPiece() {
     currentPiece.move(-8, -2);
 
     nextPiece = Tetromino(sequence.getPieceAt(currentPieceIndex + 1), 12, 2);
-    nextPiece.draw(boardLeftX, boardTopY);
+    nextPiece.draw(boardLeftX, boardTopY, colorMode);
 
     if (!board.isValidPosition(currentPiece, 0, 0)) {
         gameOver = true;
     } else {
-        currentPiece.draw(boardLeftX, boardTopY);
+        currentPiece.draw(boardLeftX, boardTopY, colorMode);
     }
 }
 
@@ -43,7 +43,7 @@ void Player::tryMove(int dx, int dy) {
     if (board.isValidPosition(currentPiece, dx, dy)) {
         currentPiece.erase(boardLeftX, boardTopY);
         currentPiece.move(dx, dy);
-        currentPiece.draw(boardLeftX, boardTopY);
+        currentPiece.draw(boardLeftX, boardTopY, colorMode);
     }
 }
 
@@ -59,7 +59,7 @@ void Player::tryRotate(bool clockwise) {
     if (board.isValidPosition(temp, 0, 0)) {
         currentPiece.erase(boardLeftX, boardTopY);
         currentPiece = temp;
-        currentPiece.draw(boardLeftX, boardTopY);
+        currentPiece.draw(boardLeftX, boardTopY, colorMode);
     }
 }
 
@@ -72,7 +72,7 @@ int Player::executeHardDrop() {
     if (dropDistance > 0) {
         currentPiece.erase(boardLeftX, boardTopY);
         currentPiece.move(0, dropDistance);
-        currentPiece.draw(boardLeftX, boardTopY);
+        currentPiece.draw(boardLeftX, boardTopY, colorMode);
     }
 
     score += GameConfig::SCORE_HARD_DROP;
@@ -145,7 +145,7 @@ int Player::lockAndProcessLines() {
 
     if (cleared > 0) {
         updateScoreDisplay();
-        board.draw(boardLeftX, boardTopY);
+        board.draw(boardLeftX, boardTopY, colorMode);
     }
 
     spawnNewPiece();
@@ -161,23 +161,23 @@ void Player::receiveGarbageLines(int count) {
         gameOver = true;
     }
 
-    board.draw(boardLeftX, boardTopY);
+    board.draw(boardLeftX, boardTopY, colorMode);
     if (!gameOver) {
-        currentPiece.draw(boardLeftX, boardTopY);
+        currentPiece.draw(boardLeftX, boardTopY, colorMode);
     }
 }
 
 void Player::drawFull() const {
     board.drawBorders(boardLeftX, boardTopY);
-    board.draw(boardLeftX, boardTopY);
+    board.draw(boardLeftX, boardTopY, colorMode);
     updateScoreDisplay();
 
     gotoxy(boardLeftX + 12, boardTopY + 1);
     std::cout << "NEXT:";
-    nextPiece.draw(boardLeftX, boardTopY);
+    nextPiece.draw(boardLeftX, boardTopY, colorMode);
 
     if (!gameOver) {
-        currentPiece.draw(boardLeftX, boardTopY);
+        currentPiece.draw(boardLeftX, boardTopY, colorMode);
     }
 }
 

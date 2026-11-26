@@ -27,6 +27,8 @@ public:
     Tetromino(TetrominoType _type, int startX = 4, int startY = 0);
 
     int getType() const { return static_cast<int>(type); }
+    int getColor() const;
+    static int getColorForType(TetrominoType type);
     const Point& getPoint(int index) const { return body[index]; }
 
     void move(int dirX, int dirY);
@@ -38,6 +40,6 @@ public:
     void rotateClockwise();
     void rotateCounterClockwise();
 
-    void draw(int boardLeftX, int boardTopY) const;
+    void draw(int boardLeftX, int boardTopY, bool useColor = true) const;
     void erase(int boardLeftX, int boardTopY) const;
 };
