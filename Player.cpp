@@ -4,7 +4,7 @@
 #include <iostream>
 
 Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq)
-    : boardLeftX(boardX), boardTopY(boardY), score(0), gameOver(false), colorMode(true),
+    : boardLeftX(boardX), boardTopY(boardY), score(0), linesClearedCount(0), gameOver(false), colorMode(true),
     sequence(seq), currentPieceIndex(0), board() {
     for (int i = 0; i < NUM_KEYS; ++i) {
         keys[i] = (char)tolower(playerKeys[i]);
@@ -13,6 +13,7 @@ Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSeq
 
 void Player::init() {
     score = 0;
+    linesClearedCount = 0;
     gameOver = false;
     currentPieceIndex = 0;
     board.clear();
@@ -134,6 +135,7 @@ int Player::lockAndProcessLines() {
     board.lockPiece(currentPiece);
 
     int cleared = board.clearFullLines();
+    linesClearedCount += cleared;
 
     switch (cleared) {
     case 1: score += GameConfig::SCORE_SINGLE; break;
@@ -183,5 +185,5 @@ void Player::drawFull() const {
 
 void Player::updateScoreDisplay() const {
     gotoxy(boardLeftX, boardTopY - 1);
-    std::cout << "Score: " << score << "   ";
+    std::cout << "Score: " << score << " | Lines: " << linesClearedCount << "   ";
 }

@@ -29,11 +29,13 @@
         void setColorMode(bool enabled) { colorMode = enabled; }
         bool isGameOver() const { return gameOver; }
         int  getScore() const { return score; }
+        int  getLinesCleared() const { return linesClearedCount; }
 
     private:
         int boardLeftX;
         int boardTopY;
         int score;
+        int linesClearedCount;
         bool gameOver;
         bool colorMode;
         char keys[NUM_KEYS];
@@ -48,5 +50,6 @@
         void tryMove(int dx, int dy);
         void tryRotate(bool clockwise);
         int  executeHardDrop();
+
     };
 #endif // TETRIS_BATTLE_PLAYER_H
