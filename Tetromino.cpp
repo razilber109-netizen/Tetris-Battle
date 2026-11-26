@@ -1,4 +1,6 @@
 #include "Tetromino.h"
+#include "GameConfig.h"
+#include "io_utils.h"
 
 Tetromino::Tetromino() : Tetromino(TetrominoType::NONE, 0, 0) {}
 
@@ -93,10 +95,34 @@ void Tetromino::rotateCounterClockwise() {
     }
 }
 
-void Tetromino::draw(int boardLeftX, int boardTopY) const {
+int Tetromino::getColorForType(TetrominoType type) {
+    switch (type) {
+        case TetrominoType::I: return GameConfig::COLOR_I;
+        case TetrominoType::O: return GameConfig::COLOR_O;
+        case TetrominoType::T: return GameConfig::COLOR_T;
+        case TetrominoType::S: return GameConfig::COLOR_S;
+        case TetrominoType::Z: return GameConfig::COLOR_Z;
+        case TetrominoType::J: return GameConfig::COLOR_J;
+        case TetrominoType::L: return GameConfig::COLOR_L;
+        case TetrominoType::NONE:
+        default:               return GameConfig::COLOR_DEFAULT;
+    }
+}
+
+int Tetromino::getColor() const {
+    return getColorForType(type);
+}
+
+void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) const {
+    if (useColor) {
+        setTextColor(getColor());
+    }
     for (int i = 0; i < BLOCKS_COUNT; ++i) {
         Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), body[i].getChar());
         screenPoint.draw();
+    }
+    if (useColor) {
+        resetTextColor();
     }
 }
 

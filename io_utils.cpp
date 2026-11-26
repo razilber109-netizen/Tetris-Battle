@@ -1,4 +1,5 @@
 #include "io_utils.h"
+#include "GameConfig.h"
 #include <iostream>
 #include <windows.h>
 #include <process.h>
@@ -21,4 +22,13 @@ void hideCursor() {
 
 void clear_screen() {
     system("cls");
+}
+
+void setTextColor(int color) {
+    std::cout.flush();
+    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), static_cast<WORD>(color));
+}
+
+void resetTextColor() {
+    setTextColor(GameConfig::COLOR_DEFAULT);
 }

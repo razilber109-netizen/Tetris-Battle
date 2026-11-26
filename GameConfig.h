@@ -25,6 +25,17 @@
         static constexpr int EMPTY_CELL = 0;
         static constexpr int GARBAGE_CELL = 8;
 
+        // צבעי קונסולה של Windows (SetConsoleTextAttribute)
+        static constexpr int COLOR_DEFAULT = 7;   // לבן/אפור בהיר (ברירת מחדל)
+        static constexpr int COLOR_I       = 11;  // ציאן בהיר (Cyan)
+        static constexpr int COLOR_O       = 14;  // צהוב בהיר (Yellow)
+        static constexpr int COLOR_T       = 13;  // סגול / מג'נטה (Magenta)
+        static constexpr int COLOR_S       = 10;  // ירוק בהיר (Green)
+        static constexpr int COLOR_Z       = 12;  // אדום בהיר (Red)
+        static constexpr int COLOR_J       = 9;   // כחול בהיר (Blue)
+        static constexpr int COLOR_L       = 6;   // כתום / צהוב כהה (Orange/Dark Yellow)
+        static constexpr int COLOR_GARBAGE = 8;   // אפור כהה (Dark Gray)
+
         // ניקוד (Scoring)
         static constexpr int SCORE_SINGLE = 100;
         static constexpr int SCORE_DOUBLE = 300;

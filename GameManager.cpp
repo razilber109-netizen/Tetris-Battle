@@ -131,6 +131,8 @@ void GameManager::startNewGame() {
     isGamePaused = false;
 
     pieceSequence.reset(); 
+    player1.setColorMode(isColorMode);
+    player2.setColorMode(isColorMode);
     player1.init();
     player2.init();
 
@@ -143,6 +145,9 @@ void GameManager::startNewGame() {
 }
 
 void GameManager::resumeGame() {
+    player1.setColorMode(isColorMode);
+    player2.setColorMode(isColorMode);
+
     clearScreen();
 
     player1.drawFull();

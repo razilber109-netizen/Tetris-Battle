@@ -25,7 +25,7 @@
             return grid[row][col];
         }
         void drawBorders(int leftX, int topY) const;
-        void draw(int leftX, int topY) const;
+        void draw(int leftX, int topY, bool useColor = true) const;
     };
 
 #endif //TETRIS_BATTLE_BOARD_H

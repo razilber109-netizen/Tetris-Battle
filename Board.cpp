@@ -128,19 +128,31 @@ void Board::drawBorders(int leftX, int topY) const {
     }
 }
 
-void Board::draw(int leftX, int topY) const {
+void Board::draw(int leftX, int topY, bool useColor) const {
     for (int r = 0; r < GameConfig::BOARD_HEIGHT; ++r) {
         for (int c = 0; c < GameConfig::BOARD_WIDTH; ++c) {
             gotoxy(leftX + c, topY + r);
             if (grid[r][c] == GameConfig::EMPTY_CELL) {
+                if (useColor) {
+                    resetTextColor();
+                }
                 std::cout << ' ';
             }
             else if (grid[r][c] == GameConfig::GARBAGE_CELL) {
-                std::cout << '%'; 
+                if (useColor) {
+                    setTextColor(GameConfig::COLOR_GARBAGE);
+                }
+                std::cout << '%';
             }
             else {
-                std::cout << '#'; 
+                if (useColor) {
+                    setTextColor(Tetromino::getColorForType(static_cast<TetrominoType>(grid[r][c])));
+                }
+                std::cout << '#';
             }
         }
+    }
+    if (useColor) {
+        resetTextColor();
     }
 }

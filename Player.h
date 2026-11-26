@@ -26,6 +26,7 @@
         void receiveGarbageLines(int count);
         void drawFull() const;          
         void updateScoreDisplay() const;
+        void setColorMode(bool enabled) { colorMode = enabled; }
         bool isGameOver() const { return gameOver; }
         int  getScore() const { return score; }
 
@@ -34,6 +35,7 @@
         int boardTopY;
         int score;
         bool gameOver;
+        bool colorMode;
         char keys[NUM_KEYS];
         PieceSequence& sequence;
         size_t currentPieceIndex;
