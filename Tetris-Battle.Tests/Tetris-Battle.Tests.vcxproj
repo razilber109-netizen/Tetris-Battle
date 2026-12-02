@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
 	<ProjectConfiguration Include="Debug|x64">
@@ -14,6 +14,7 @@
 	<VCProjectVersion>18.0</VCProjectVersion>
 	<ProjectGuid>{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}</ProjectGuid>
 	<Keyword>Win32Proj</Keyword>
+    <GoogleTestAdapterEnabled>true</GoogleTestAdapterEnabled>
 	<VcpkgEnableManifest>true</VcpkgEnableManifest>
 	<VcpkgManifestRoot>$(ProjectDir)..</VcpkgManifestRoot>
 	<VcpkgTriplet>x64-windows</VcpkgTriplet>
@@ -39,31 +40,33 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
 	<ClCompile>
 	  <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
 	  <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-		<AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\vcpkg_installed\vcpkg\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-	  <AdditionalLibraryDirectories>$(ProjectDir)..\vcpkg_installed\vcpkg\debug\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+		<AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\vcpkg_installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
 	</ClCompile>
 	<Link>
 	  <SubSystem>Console</SubSystem>
 	  <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\vcpkg_installed\x64-windows\lib;$(ProjectDir)..\vcpkg_installed\x64-windows\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
 	  <AdditionalDependencies>gtest.lib;gtest_main.lib;%(AdditionalDependencies)</AdditionalDependencies>
 	</Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
 	<ClCompile>
 	  <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
 	  <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-		<AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\vcpkg_installed\vcpkg\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-	  <AdditionalLibraryDirectories>$(ProjectDir)..\vcpkg_installed\vcpkg\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+		<AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\vcpkg_installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
 	</ClCompile>
 	<Link>
 	  <SubSystem>Console</SubSystem>
 	  <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\vcpkg_installed\x64-windows\lib;$(ProjectDir)..\vcpkg_installed\x64-windows\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
 	  <AdditionalDependencies>gtest.lib;gtest_main.lib;%(AdditionalDependencies)</AdditionalDependencies>
 	</Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-	<ClCompile Include="Tetris-Battle.Tests.cpp" />
+	<ClCompile Include="..\Tetris-Battle.Tests.cpp" />
 	<ClCompile Include="..\Board.cpp" />
 	<ClCompile Include="..\io_utils.cpp" />
 	<ClCompile Include="..\PieceSequence.cpp" />
@@ -82,6 +85,22 @@
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 	<Import Project="$(VcpkgRoot)\scripts\buildsystems\msbuild\vcpkg.targets" Condition="Exists('$(VcpkgRoot)\scripts\buildsystems\msbuild\vcpkg.targets')" />
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <GoogleTestRuntimeDir>$(ProjectDir)..\vcpkg_installed\x64-windows\debug\bin</GoogleTestRuntimeDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <GoogleTestRuntimeDir>$(ProjectDir)..\vcpkg_installed\x64-windows\bin</GoogleTestRuntimeDir>
+  </PropertyGroup>
+  <Target Name="CopyGoogleTestRuntime" AfterTargets="Build">
+    <Copy SourceFiles="$(GoogleTestRuntimeDir)\gtest.dll;$(GoogleTestRuntimeDir)\gtest_main.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>
+
+
+
+
+
+
+

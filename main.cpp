@@ -7,7 +7,7 @@
 int main() {
 
     hideCursor();
-    srand(static_cast<unsigned int>(time(nullptr)));
+    srand((unsigned int)(time(nullptr)));
     GameManager game;
     game.run();
 
