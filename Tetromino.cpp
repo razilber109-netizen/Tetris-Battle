@@ -70,6 +70,7 @@ void Tetromino::move(int dirX, int dirY) {
 void Tetromino::rotateClockwise() {
     if (type == TetrominoType::O || type == TetrominoType::NONE) return;
 
+    // Block 1 is the pivot used to calculate the rotation of every block.
     int px = body[1].getX();
     int py = body[1].getY();
 

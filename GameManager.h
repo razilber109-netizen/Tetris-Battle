@@ -27,7 +27,6 @@
         void gameLoop();
 
         int  calculateGarbage(int linesCleared) const;
-        void clearScreen() const;
     };
 
 

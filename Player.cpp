@@ -49,6 +49,7 @@ void Player::tryMove(int dx, int dy) {
 }
 
 void Player::tryRotate(bool clockwise) {
+    // Validate the rotated copy before replacing the current piece.
     Tetromino temp = currentPiece;
     if (clockwise) {
         temp.rotateClockwise();

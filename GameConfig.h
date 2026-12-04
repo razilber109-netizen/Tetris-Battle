@@ -3,47 +3,46 @@
 
     class GameConfig {
     public:
-        // מידות המסך בקונסולה (לפי דרישות התרגיל)
+        // Console screen dimensions required by the assignment.
         static constexpr int SCREEN_WIDTH = 80;
         static constexpr int SCREEN_HEIGHT = 25;
 
-        // מידות לוח המשחק
+        // Game board dimensions.
         static constexpr int BOARD_WIDTH = 10;
         static constexpr int BOARD_HEIGHT = 20;
 
-        // מיקומי הלוחות במסך (מותאם למסך 80 עמודות כך שיהיה ממורכז ויפה)
-        static constexpr int PLAYER1_X = 12; // עמודת ההתחלה של לוח שחקן 1 (שמאל)
-        static constexpr int PLAYER2_X = 48; // עמודת ההתחלה של לוח שחקן 2 (ימין)
-        static constexpr int BOARDS_Y = 2;  // שורת ההתחלה של שני הלוחות מלמעלה
+        // Board positions on the console screen.
+        static constexpr int PLAYER1_X = 12; // Left board starting column.
+        static constexpr int PLAYER2_X = 48; // Right board starting column.
+        static constexpr int BOARDS_Y = 2;  // Starting row for both boards.
 
-        // זמנים ומהירות המשחק במילישניות
-        static constexpr int SLEEP_MS = 50; // זמן המתנה בין בדיקות מקלדת (תגובתיות גבוהה)
-        static constexpr int TICKS_PER_STEP = 6;  // כל כמה מחזורים החלק יורד שורה (6 * 50ms = 300ms)
+        // Timing and game speed in milliseconds.
+        static constexpr int SLEEP_MS = 50; // Delay between keyboard checks.
+        static constexpr int TICKS_PER_STEP = 6;  // Ticks between automatic downward moves.
 
-        // גדלי חלקים ותאים
-        static constexpr int PIECE_SIZE = 4;
+        // Piece and cell values.
         static constexpr int EMPTY_CELL = 0;
         static constexpr int GARBAGE_CELL = 8;
 
-        // צבעי קונסולה של Windows (SetConsoleTextAttribute)
-        static constexpr int COLOR_DEFAULT = 7;   // לבן/אפור בהיר (ברירת מחדל)
-        static constexpr int COLOR_I       = 11;  // ציאן בהיר (Cyan)
-        static constexpr int COLOR_O       = 14;  // צהוב בהיר (Yellow)
-        static constexpr int COLOR_T       = 13;  // סגול / מג'נטה (Magenta)
-        static constexpr int COLOR_S       = 10;  // ירוק בהיר (Green)
-        static constexpr int COLOR_Z       = 12;  // אדום בהיר (Red)
-        static constexpr int COLOR_J       = 9;   // כחול בהיר (Blue)
-        static constexpr int COLOR_L       = 6;   // כתום / צהוב כהה (Orange/Dark Yellow)
-        static constexpr int COLOR_GARBAGE = 8;   // אפור כהה (Dark Gray)
+        // Windows console colors (SetConsoleTextAttribute).
+        static constexpr int COLOR_DEFAULT = 7;   // Light gray (default).
+        static constexpr int COLOR_I       = 11;  // Bright cyan.
+        static constexpr int COLOR_O       = 14;  // Yellow.
+        static constexpr int COLOR_T       = 13;  // Magenta.
+        static constexpr int COLOR_S       = 10;  // Bright green.
+        static constexpr int COLOR_Z       = 12;  // Bright red.
+        static constexpr int COLOR_J       = 9;   // Bright blue.
+        static constexpr int COLOR_L       = 6;   // Dark yellow.
+        static constexpr int COLOR_GARBAGE = 8;   // Dark gray.
 
-        // ניקוד (Scoring)
+        // Score values.
         static constexpr int SCORE_SINGLE = 100;
         static constexpr int SCORE_DOUBLE = 300;
         static constexpr int SCORE_TRIPLE = 500;
         static constexpr int SCORE_TETRIS = 800;
         static constexpr int SCORE_HARD_DROP = 20;
 
-        // כמות שורות זבל שנשלחות ליריב לפי מספר שורות שנוקו
+        // Garbage lines sent to the opponent based on the number of cleared lines.
         static constexpr int GARBAGE_SINGLE = 0;
         static constexpr int GARBAGE_DOUBLE = 1;
         static constexpr int GARBAGE_TRIPLE = 2;

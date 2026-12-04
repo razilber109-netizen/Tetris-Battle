@@ -13,7 +13,7 @@ void Board::clear() {
 
 
 bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) const {
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < Tetromino::BLOCKS_COUNT; ++i) {
         const Point& p = piece.getPoint(i);
         int boardX = p.getX() + offsetX;
         int boardY = p.getY() + offsetY;
@@ -30,7 +30,7 @@ bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) co
 }
 
 void Board::lockPiece(const Tetromino& piece) {
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < Tetromino::BLOCKS_COUNT; ++i) {
         const Point& p = piece.getPoint(i);
         int boardX = p.getX();
         int boardY = p.getY();
@@ -48,7 +48,8 @@ int Board::clearFullLines() {
 	int linesCleared = 0;
     int writeRow = GameConfig::BOARD_HEIGHT - 1;
 	bool isFullLine;
-    
+
+    // Scan from bottom to top and compact non-full rows toward the bottom.
     for (int readRow = GameConfig::BOARD_HEIGHT - 1; readRow >= 0; --readRow) {
         isFullLine = true;
         for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
@@ -96,6 +97,7 @@ bool Board::addGarbageLines(int count) {
 			grid[row][col] = grid[row + count][col];
         }
     }
+    // Garbage rows contain two random empty cells so they are not completely solid.
     int hole1 = rand() % GameConfig::BOARD_WIDTH;
     int hole2 = rand() % GameConfig::BOARD_WIDTH;
 

@@ -2,9 +2,7 @@
 #include "io_utils.h"
 #include <iostream>
 #include <conio.h>   
-#include <windows.h> 
-#include <cstdlib>   
-#include <ctime>                                                       
+#include <windows.h>                                                  
 
 static const char P1_KEYS[Player::NUM_KEYS] = { 'a', 'd', 'w', 'q', 's', 'x' };
 static const char P2_KEYS[Player::NUM_KEYS] = { 'j', 'l', 'i', 'u', 'k', 'm' };
@@ -15,12 +13,6 @@ GameManager::GameManager()
     player2(GameConfig::PLAYER2_X, GameConfig::BOARDS_Y, P2_KEYS, pieceSequence),
     isGamePaused(false),
     isColorMode(true) {
-    
-    srand((unsigned int)time(nullptr));
-}
-
-void GameManager::clearScreen() const {
-    system("cls");
 }
 
 int GameManager::calculateGarbage(int linesCleared) const {
@@ -28,8 +20,9 @@ int GameManager::calculateGarbage(int linesCleared) const {
     case 2: return GameConfig::GARBAGE_DOUBLE;
     case 3: return GameConfig::GARBAGE_TRIPLE;
     case 4: return GameConfig::GARBAGE_TETRIS;
-    default: return 0;                        
     }
+
+    return GameConfig::GARBAGE_SINGLE;                        
 }
 
 void GameManager::run() {
@@ -37,7 +30,7 @@ void GameManager::run() {
 
     char choice = 0;
     while (choice != '9') {
-        clearScreen();
+        clear_screen();
         showMenu();
 
         choice = (char)_getch();
@@ -65,7 +58,7 @@ void GameManager::run() {
         }
     }
 
-    clearScreen();
+    clear_screen();
     gotoxy(0, 0);
     std::cout << "Exiting game. Goodbye!\n";
 }
@@ -101,7 +94,7 @@ void GameManager::showMenu() const {
 }
 
 void GameManager::showInstructions() const {
-    clearScreen();
+    clear_screen();
     gotoxy(10, 2);
     std::cout << "--- GAME INSTRUCTIONS & KEYS ---";
 
@@ -136,7 +129,7 @@ void GameManager::startNewGame() {
     player1.init();
     player2.init();
 
-    clearScreen();
+    clear_screen();
 
     player1.drawFull();
     player2.drawFull();
@@ -148,7 +141,7 @@ void GameManager::resumeGame() {
     player1.setColorMode(isColorMode);
     player2.setColorMode(isColorMode);
 
-    clearScreen();
+    clear_screen();
 
     player1.drawFull();
     player2.drawFull();
@@ -158,8 +151,6 @@ void GameManager::resumeGame() {
 
 void GameManager::gameLoop() {
     int tickCounter = 0;
-    const int TICKS_PER_STEP = 6;
-    const int SLEEP_MS = 50;      
 
     while (true) {
         if (_kbhit()) {
@@ -176,7 +167,7 @@ void GameManager::gameLoop() {
         }
 
         tickCounter++;
-        if (tickCounter >= TICKS_PER_STEP) {
+        if (tickCounter >= GameConfig::TICKS_PER_STEP) {
             tickCounter = 0;
 
             int p1Cleared = player1.updateStep();
@@ -221,7 +212,7 @@ void GameManager::gameLoop() {
             }
         }
 
-        Sleep(SLEEP_MS);
+        Sleep(GameConfig::SLEEP_MS);
     }
 }
 
