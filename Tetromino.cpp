@@ -2,12 +2,14 @@
 #include "GameConfig.h"
 #include "io_utils.h"
 
+// Default constructor creates an empty placeholder piece.
 Tetromino::Tetromino() : Tetromino(TetrominoType::NONE, 0, 0) {}
 
 Tetromino::Tetromino(TetrominoType _type, int startX, int startY) : type(_type) {
     initShape(startX, startY);
 }
 
+// Places the 4 blocks for the selected shape; body[1] serves as the rotation pivot.
 void Tetromino::initShape(int startX, int startY) {
     switch (type) {
         case TetrominoType::I:
@@ -61,12 +63,14 @@ void Tetromino::initShape(int startX, int startY) {
     }
 }
 
+// Shifts all 4 blocks of the piece by (dirX, dirY).
 void Tetromino::move(int dirX, int dirY) {
     for (int i = 0; i < BLOCKS_COUNT; ++i) {
         body[i].move(dirX, dirY);
     }
 }
 
+// Rotates 90 degrees clockwise in screen coordinates (+X right, +Y down): (dx, dy) -> (-dy, dx).
 void Tetromino::rotateClockwise() {
     if (type == TetrominoType::O || type == TetrominoType::NONE) return;
 
@@ -82,6 +86,7 @@ void Tetromino::rotateClockwise() {
     }
 }
 
+// Rotates 90 degrees counter-clockwise in screen coordinates: (dx, dy) -> (dy, -dx).
 void Tetromino::rotateCounterClockwise() {
     if (type == TetrominoType::O || type == TetrominoType::NONE) return;
 
@@ -96,25 +101,27 @@ void Tetromino::rotateCounterClockwise() {
     }
 }
 
-int Tetromino::getColorForType(TetrominoType type) {
+// Maps each TetrominoType to its configured Windows console color.
+int getColorForType(TetrominoType type) {
     switch (type) {
-        case TetrominoType::I: return GameConfig::COLOR_I;
-        case TetrominoType::O: return GameConfig::COLOR_O;
-        case TetrominoType::T: return GameConfig::COLOR_T;
-        case TetrominoType::S: return GameConfig::COLOR_S;
-        case TetrominoType::Z: return GameConfig::COLOR_Z;
-        case TetrominoType::J: return GameConfig::COLOR_J;
-        case TetrominoType::L: return GameConfig::COLOR_L;
+        case TetrominoType::I: return COLOR_I;
+        case TetrominoType::O: return COLOR_O;
+        case TetrominoType::T: return COLOR_T;
+        case TetrominoType::S: return COLOR_S;
+        case TetrominoType::Z: return COLOR_Z;
+        case TetrominoType::J: return COLOR_J;
+        case TetrominoType::L: return COLOR_L;
         case TetrominoType::NONE:
-        default:               return GameConfig::COLOR_DEFAULT;
+        default:               return COLOR_DEFAULT;
     }
 }
 
-int Tetromino::getColor() const {
+int Tetromino::getColor() {
     return getColorForType(type);
 }
 
-void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) const {
+// Draws each block at its console position, applying color when color mode is active.
+void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) {
     if (useColor) {
         setTextColor(getColor());
     }
@@ -127,7 +134,8 @@ void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) const {
     }
 }
 
-void Tetromino::erase(int boardLeftX, int boardTopY) const {
+// Clears each block from the screen by drawing spaces over its current position.
+void Tetromino::erase(int boardLeftX, int boardTopY) {
     for (int i = 0; i < BLOCKS_COUNT; ++i) {
         Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), ' ');
         screenPoint.draw();

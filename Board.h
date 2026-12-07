@@ -5,27 +5,43 @@
     #include "Tetromino.h" 
 
 
+    // Manages a single player's 20x10 Tetris grid, collision checks, line clears, and garbage rows.
     class Board {
     private:
-
-        int grid[GameConfig::BOARD_HEIGHT][GameConfig::BOARD_WIDTH] = {};
+        // Cell values: 0 = empty, 1..7 = TetrominoType, 8 = garbage block.
+        int grid[BOARD_HEIGHT][BOARD_WIDTH] = {};
 
     public:
         Board() { clear(); }
+
+        // Resets every cell on the board to EMPTY_CELL.
         void clear();
-        bool isValidPosition(const Tetromino& piece, int offsetX = 0, int offsetY = 0) const;
-        void lockPiece(const Tetromino& piece);
+
+        // Returns true if piece shifted by (offsetX, offsetY) stays in bounds and does not overlap locked blocks.
+        bool isValidPosition(Tetromino piece, int offsetX = 0, int offsetY = 0);
+
+        // Copies the piece's 4 blocks permanently into the grid.
+        void lockPiece(Tetromino piece);
+
+        // Removes all completely filled rows, shifts rows above downward, and returns the count cleared.
         int clearFullLines();
+
+        // Pushes existing rows up by count and inserts garbage rows at the bottom; returns false on top overflow.
         bool addGarbageLines(int count);
 
-        int getCell(int row, int col) const {
-            if (row < 0 || row >= GameConfig::BOARD_HEIGHT || col < 0 || col >= GameConfig::BOARD_WIDTH) {
+        // Safely reads a grid cell, returning -1 if (row, col) is out of bounds.
+        int getCell(int row, int col) {
+            if (row < 0 || row >= BOARD_HEIGHT || col < 0 || col >= BOARD_WIDTH) {
                 return -1; // Invalid position
             }
             return grid[row][col];
         }
-        void drawBorders(int leftX, int topY) const;
-        void draw(int leftX, int topY, bool useColor = true) const;
+
+        // Draws the side walls and bottom frame around the board.
+        void drawBorders(int leftX, int topY);
+
+        // Redraws every cell inside the board at console position (leftX, topY).
+        void draw(int leftX, int topY, bool useColor = true);
     };
 
 #endif //TETRIS_BATTLE_BOARD_H

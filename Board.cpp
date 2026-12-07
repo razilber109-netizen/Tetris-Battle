@@ -1,25 +1,27 @@
+#include <cstdlib>
 #include <iostream>
 #include "Board.h"
 #include "point.h"
 #include "io_utils.h"
 
+// Sets all cells in the grid back to empty.
 void Board::clear() {
-    for (int i = 0; i < GameConfig::BOARD_HEIGHT; i++) {
-        for (int j = 0; j < GameConfig::BOARD_WIDTH; j++) {
+    for (int i = 0; i < BOARD_HEIGHT; i++) {
+        for (int j = 0; j < BOARD_WIDTH; j++) {
             grid[i][j] = 0;
         }
     }
 }
 
-
-bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) const {
-    for (int i = 0; i < Tetromino::BLOCKS_COUNT; ++i) {
-        const Point& p = piece.getPoint(i);
+// Validates that every block of the piece (plus optional offset) is inside the board and unoccupied.
+bool Board::isValidPosition(Tetromino piece, int offsetX, int offsetY) {
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        Point& p = piece.getPoint(i);
         int boardX = p.getX() + offsetX;
         int boardY = p.getY() + offsetY;
 
-        if (boardX < 0 || boardX >= GameConfig::BOARD_WIDTH ||
-            boardY < 0 || boardY >= GameConfig::BOARD_HEIGHT) {
+        if (boardX < 0 || boardX >= BOARD_WIDTH ||
+            boardY < 0 || boardY >= BOARD_HEIGHT) {
             return false;
         }
         if (grid[boardY][boardX] != 0) {
@@ -29,30 +31,30 @@ bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) co
     return true;
 }
 
-void Board::lockPiece(const Tetromino& piece) {
-    for (int i = 0; i < Tetromino::BLOCKS_COUNT; ++i) {
-        const Point& p = piece.getPoint(i);
+// Writes the piece's type ID into the grid cells it currently occupies.
+void Board::lockPiece(Tetromino piece) {
+    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+        Point& p = piece.getPoint(i);
         int boardX = p.getX();
         int boardY = p.getY();
 
-        if (boardX >= 0 && boardX < GameConfig::BOARD_WIDTH &&
-            boardY >= 0 && boardY < GameConfig::BOARD_HEIGHT) {
+        if (boardX >= 0 && boardX < BOARD_WIDTH &&
+            boardY >= 0 && boardY < BOARD_HEIGHT) {
             grid[boardY][boardX] = piece.getType();
         }
     }
 }
-    
 
-
+// Compacts non-full rows downward and clears the vacated rows at the top.
 int Board::clearFullLines() {
-	int linesCleared = 0;
-    int writeRow = GameConfig::BOARD_HEIGHT - 1;
-	bool isFullLine;
+    int linesCleared = 0;
+    int writeRow = BOARD_HEIGHT - 1;
+    bool isFullLine;
 
     // Scan from bottom to top and compact non-full rows toward the bottom.
-    for (int readRow = GameConfig::BOARD_HEIGHT - 1; readRow >= 0; --readRow) {
+    for (int readRow = BOARD_HEIGHT - 1; readRow >= 0; --readRow) {
         isFullLine = true;
-        for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+        for (int col = 0; col < BOARD_WIDTH; ++col) {
             if (grid[readRow][col] == 0) {
                 isFullLine = false;
                 break;
@@ -63,92 +65,100 @@ int Board::clearFullLines() {
         }
         else {
             if (readRow < writeRow) {
-                for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+                for (int col = 0; col < BOARD_WIDTH; ++col) {
                     grid[writeRow][col] = grid[readRow][col];
                 }
             }
             writeRow--;
         }
     }
-	for (int row = writeRow; row >= 0; --row) {
-		for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
-			grid[row][col] = 0;
-		}
-	}
+    for (int row = writeRow; row >= 0; --row) {
+        for (int col = 0; col < BOARD_WIDTH; ++col) {
+            grid[row][col] = 0;
+        }
+    }
     return linesCleared;
 }
 
+// Pushes the board up by count rows and appends garbage rows; fails if top rows would overflow.
 bool Board::addGarbageLines(int count) {
     if (count <= 0)
         return true;
 
-    if (count > GameConfig::BOARD_HEIGHT)
-        count = GameConfig::BOARD_HEIGHT;
+    if (count > BOARD_HEIGHT)
+        count = BOARD_HEIGHT;
 
+    // Check whether any occupied cell in the top count rows would be pushed out of bounds.
     for (int i = 0; i < count; ++i) {
-        for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
+        for (int col = 0; col < BOARD_WIDTH; ++col) {
             if (grid[i][col] != 0) {
                 return false;
             }
         }
     }
-    for (int row = 0; row < GameConfig::BOARD_HEIGHT - count; ++row) {
-		for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
-			grid[row][col] = grid[row + count][col];
+
+    // Shift existing board contents upward by count rows.
+    for (int row = 0; row < BOARD_HEIGHT - count; ++row) {
+        for (int col = 0; col < BOARD_WIDTH; ++col) {
+            grid[row][col] = grid[row + count][col];
         }
     }
     // Garbage rows contain two random empty cells so they are not completely solid.
-    int hole1 = rand() % GameConfig::BOARD_WIDTH;
-    int hole2 = rand() % GameConfig::BOARD_WIDTH;
+    int hole1 = rand() % BOARD_WIDTH;
+    int hole2 = rand() % BOARD_WIDTH;
 
-    while (hole2 == hole1)
-        hole2 = rand() % GameConfig::BOARD_WIDTH;
+    while (hole2 == hole1) {
+        hole2 = rand() % BOARD_WIDTH;
+    }
 
-	for (int row = GameConfig::BOARD_HEIGHT - count; row < GameConfig::BOARD_HEIGHT; ++row) {
-		for (int col = 0; col < GameConfig::BOARD_WIDTH; ++col) {
-			if (col != hole1 && col != hole2) 
-			    grid[row][col] = GameConfig::GARBAGE_CELL;
+    // Fill the newly exposed bottom rows with garbage blocks except at the two hole columns.
+    for (int row = BOARD_HEIGHT - count; row < BOARD_HEIGHT; ++row) {
+        for (int col = 0; col < BOARD_WIDTH; ++col) {
+            if (col != hole1 && col != hole2)
+                grid[row][col] = GARBAGE_CELL;
             else
                 grid[row][col] = 0;
-		}
-	}
+        }
+    }
     return true;
 }
 
-void Board::drawBorders(int leftX, int topY) const {
-    for (int r = 0; r < GameConfig::BOARD_HEIGHT; ++r) {
+// Draws the left/right vertical walls ('|') and bottom horizontal border ('-').
+void Board::drawBorders(int leftX, int topY) {
+    for (int r = 0; r < BOARD_HEIGHT; ++r) {
         gotoxy(leftX - 1, topY + r);
         std::cout << '|';
 
-        gotoxy(leftX + GameConfig::BOARD_WIDTH, topY + r);
+        gotoxy(leftX + BOARD_WIDTH, topY + r);
         std::cout << '|';
     }
 
-    gotoxy(leftX - 1, topY + GameConfig::BOARD_HEIGHT);
-    for (int c = 0; c <= GameConfig::BOARD_WIDTH + 1; ++c) {
+    gotoxy(leftX - 1, topY + BOARD_HEIGHT);
+    for (int c = 0; c <= BOARD_WIDTH + 1; ++c) {
         std::cout << '-';
     }
 }
 
-void Board::draw(int leftX, int topY, bool useColor) const {
-    for (int r = 0; r < GameConfig::BOARD_HEIGHT; ++r) {
-        for (int c = 0; c < GameConfig::BOARD_WIDTH; ++c) {
+// Renders all grid cells: spaces for empty, '%' for garbage, and '#' for locked Tetromino blocks.
+void Board::draw(int leftX, int topY, bool useColor) {
+    for (int r = 0; r < BOARD_HEIGHT; ++r) {
+        for (int c = 0; c < BOARD_WIDTH; ++c) {
             gotoxy(leftX + c, topY + r);
-            if (grid[r][c] == GameConfig::EMPTY_CELL) {
+            if (grid[r][c] == EMPTY_CELL) {
                 if (useColor) {
                     resetTextColor();
                 }
                 std::cout << ' ';
             }
-            else if (grid[r][c] == GameConfig::GARBAGE_CELL) {
+            else if (grid[r][c] == GARBAGE_CELL) {
                 if (useColor) {
-                    setTextColor(GameConfig::COLOR_GARBAGE);
+                    setTextColor(COLOR_GARBAGE);
                 }
                 std::cout << '%';
             }
             else {
                 if (useColor) {
-                    setTextColor(Tetromino::getColorForType(static_cast<TetrominoType>(grid[r][c])));
+                    setTextColor(getColorForType((TetrominoType)grid[r][c]));
                 }
                 std::cout << '#';
             }

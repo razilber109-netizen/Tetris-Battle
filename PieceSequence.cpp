@@ -5,11 +5,13 @@ PieceSequence::PieceSequence() {
     reset();
 }
 
+// Empties the stored sequence so the next match starts fresh.
 void PieceSequence::reset() {
     sequence.clear();
 }
 
-TetrominoType PieceSequence::generateRandomType() const {
+// Uniformly picks one of the 7 Tetromino shapes at random.
+TetrominoType PieceSequence::generateRandomType() {
     int randomVal = rand() % 7;
 
     switch (randomVal) {
@@ -24,8 +26,8 @@ TetrominoType PieceSequence::generateRandomType() const {
     }
 }
 
+// Extends the shared vector on demand until index exists, ensuring both players see the same piece.
 TetrominoType PieceSequence::getPieceAt(size_t index) {
-
     while (sequence.size() <= index) {
         sequence.push_back(generateRandomType());
     }
