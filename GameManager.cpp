@@ -292,5 +292,9 @@ void GameManager::showGameOverBanner(int winner) {
 
     gotoxy(18, 23);
     std::cout << "Press any key to return to menu...";
-    readKey();
+    Sleep(400);
+	while (_kbhit()) {
+        readKey();
+    }
+	readKey();
 }

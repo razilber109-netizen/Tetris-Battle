@@ -1,0 +1,25 @@
+Bonus
+=====
+
+Game-over screen improvement
+----------------------------
+
+An improvement was added to the game-over screen in GameManager.cpp.
+After the game ends, the screen displays the winner and remains visible for up to five seconds before returning to the main menu.
+
+The waiting logic uses a while loop and a short Sleep(50) delay. During the wait, _kbhit() checks whether the user pressed a key. If a key is detected, another while loop reads and clears all keys from the input buffer, and the game returns immediately to the main menu. If no key is pressed, the game returns automatically after five seconds.
+
+This gives the players enough time to see who won while still allowing them to continue quickly by pressing a key.
+
+Additional tests
+----------------
+
+Gemini suggested adding three additional tests to improve the coverage of the project. After reviewing and checking these tests, we decided to keep them in the project.
+
+The additional tests cover:
+
+1. Safe handling of negative and extended keyboard input.
+2. Creation of garbage lines with two empty cells per row and detection of board overflow.
+3. Setting the player's game-over state when receiving garbage lines causes an overflow.
+
+These tests were kept because they cover important game behavior that was not covered by the original tests. All tests passed after they were added.
