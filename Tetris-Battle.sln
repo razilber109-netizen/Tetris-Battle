@@ -5,7 +5,7 @@ VisualStudioVersion = 18.10.12210.168
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Tetris-Battle", "Tetris-Battle.vcxproj", "{43AF1674-FAEE-E000-8804-99FC9B32B9E1}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Tetris-Battle.Tests", "Tetris-Battle.Tests\Tetris-Battle.Tests.vcxproj", "{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Tests", "..\Tests\Tests.vcxproj", "{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -23,14 +23,14 @@ Global
 		{43AF1674-FAEE-E000-8804-99FC9B32B9E1}.Release|x64.Build.0 = Release|x64
 		{43AF1674-FAEE-E000-8804-99FC9B32B9E1}.Release|x86.ActiveCfg = Release|Win32
 		{43AF1674-FAEE-E000-8804-99FC9B32B9E1}.Release|x86.Build.0 = Release|Win32
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Debug|x64.ActiveCfg = Debug|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Debug|x64.Build.0 = Debug|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Debug|x86.ActiveCfg = Debug|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Debug|x86.Build.0 = Debug|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Release|x64.ActiveCfg = Release|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Release|x64.Build.0 = Release|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Release|x86.ActiveCfg = Release|x64
-		{7DFA7C2C-2E35-4B04-9BA4-8BA6E2870A17}.Release|x86.Build.0 = Release|x64
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Debug|x64.ActiveCfg = Debug|x64
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Debug|x64.Build.0 = Debug|x64
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Debug|x86.ActiveCfg = Debug|Win32
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Debug|x86.Build.0 = Debug|Win32
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Release|x64.ActiveCfg = Release|x64
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Release|x64.Build.0 = Release|x64
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Release|x86.ActiveCfg = Release|Win32
+		{9B8B8F6B-E84E-4C03-9F65-54615E022B8D}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -39,4 +39,3 @@ Global
 		SolutionGuid = {60A0BDCB-F05E-4116-86DD-7AA658E1F9EC}
 	EndGlobalSection
 EndGlobal
-
