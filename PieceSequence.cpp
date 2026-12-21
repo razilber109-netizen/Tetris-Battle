@@ -1,4 +1,5 @@
 #include "PieceSequence.h"
+#include "GameConfig.h"      
 #include <cstdlib>
 
 PieceSequence::PieceSequence() {
@@ -10,8 +11,17 @@ void PieceSequence::reset() {
     sequence.clear();
 }
 
-// Uniformly picks one of the 7 Tetromino shapes at random.
+// Picks a special block (Drill 4%, Laser 6%) or one of the 7 standard shapes (90%).
 TetrominoType PieceSequence::generateRandomType() {
+    int chance = rand() % 100;                                
+
+    if (chance < DRILL_PROBABILITY) {                         
+        return TetrominoType::DRILL;
+    }
+    if (chance < DRILL_PROBABILITY + LASER_PROBABILITY) {     
+        return TetrominoType::LASER;
+    }
+
     int randomVal = rand() % 7;
 
     switch (randomVal) {

@@ -1,16 +1,20 @@
 #pragma once
 #include "point.h"
+#include "GameConfig.h"  
 
-// Identifies each of the 7 standard Tetromino shapes (0 = empty/none).
+// Identifies each Tetromino shape and special block (matches cell values in GameConfig.h).
 enum class TetrominoType {
-    NONE = 0,
+    NONE = EMPTY_CELL,   
     I = 1,
     O = 2,
     T = 3,
     S = 4,
     Z = 5,
     J = 6,
-    L = 7
+    L = 7,
+    // 8 is reserved for GARBAGE_CELL in GameConfig.h.
+    DRILL = DRILL_CELL,   
+    LASER = LASER_CELL   
 };
 
 // Every Tetromino is composed of exactly 4 blocks.
@@ -19,36 +23,74 @@ constexpr int BLOCKS_COUNT = 4;
 // Returns the Windows console color code assigned to a given piece type.
 int getColorForType(TetrominoType type);
 
-// Represents a 4-block falling Tetris piece in board-local coordinates.
+// Represents a (maximum) 4-block falling Tetris piece in board-local coordinates.
 class Tetromino {
-private:
+protected:                       
     Point body[BLOCKS_COUNT]; // Block positions relative to the board's top-left corner.
     TetrominoType type;
+    int blockCount;              
 
     // Initializes the 4 block positions according to the piece type and spawn origin.
     void initShape(int startX, int startY);
 
+    // Helper constructor for single-block derived classes (skips initShape).
+    Tetromino(TetrominoType _type, int startX, int startY, char symbol, int count);
+
 public:
     Tetromino();
     Tetromino(TetrominoType _type, int startX = 4, int startY = 0);
+    virtual ~Tetromino() = default;                                       
 
-    // Returns the numeric cell value (1..7) stored on the board when locked.
-    int getType() { return (int)type; }
-    int getColor();
+    // Returns the numeric cell value stored on the board when locked.
+    int getType() const { return (int)type; }                           
+    int getColor() const;                                               
+    int getBlockCount() const { return blockCount; }                    
     Point& getPoint(int index) { return body[index]; }
 
     // Movement helpers in board coordinates (+X right, +Y down).
     void move(int dirX, int dirY);
-    void moveLeft()  { move(-1, 0); }
+    void moveLeft() { move(-1, 0); }
     void moveRight() { move(1, 0); }
-    void moveDown()  { move(0, 1); }
-    void moveUp()    { move(0, -1); }
+    void moveDown() { move(0, 1); }
+    void moveUp() { move(0, -1); }
 
-    // Rotates the piece 90 degrees around its pivot block (body[1]).
-    void rotateClockwise();
-    void rotateCounterClockwise();
+    // Polymorphic hooks overridden by special blocks.
+    virtual void rotateClockwise();                                       
+    virtual void rotateCounterClockwise();                                
+    virtual bool canMoveSideways() const { return true; }                 
 
     // Renders or clears the piece on screen relative to the board's top-left corner.
     void draw(int boardLeftX, int boardTopY, bool useColor = true);
     void erase(int boardLeftX, int boardTopY);
+};
+
+// Special 1x1 block ('V') that drills straight down once it hits any block.
+class DrillPiece : public Tetromino {
+private:
+    bool drilling = false;
+
+public:
+    DrillPiece(int startX = 4, int startY = 0)
+        : Tetromino(TetrominoType::DRILL, startX, startY, DRILL_CHAR, 1) {}
+
+    bool isDrilling() const { return drilling; }
+    void startDrilling() { drilling = true; }
+
+    // Cannot move left/right once drilling has started.
+    bool canMoveSideways() const override { return !drilling; }
+
+    // Single-block piece does not rotate.
+    void rotateClockwise() override {}
+    void rotateCounterClockwise() override {}
+};
+
+// Special 1x1 block ('*') that clears the row it lands on without sending garbage.
+class LaserPiece : public Tetromino {
+public:
+    LaserPiece(int startX = 4, int startY = 0)
+        : Tetromino(TetrominoType::LASER, startX, startY, LASER_CHAR, 1) {}
+
+    // Single-block piece does not rotate.
+    void rotateClockwise() override {}
+    void rotateCounterClockwise() override {}
 };

@@ -5,8 +5,20 @@
 // Default constructor creates an empty placeholder piece.
 Tetromino::Tetromino() : Tetromino(TetrominoType::NONE, 0, 0) {}
 
-Tetromino::Tetromino(TetrominoType _type, int startX, int startY) : type(_type) {
+Tetromino::Tetromino(TetrominoType _type, int startX, int startY)
+    : type(_type), blockCount(BLOCKS_COUNT) { 
     initShape(startX, startY);
+}
+
+// Helper constructor for single-block derived classes (skips initShape).
+Tetromino::Tetromino(TetrominoType _type, int startX, int startY, char symbol, int count)
+    : type(_type), blockCount(count) {
+    if (blockCount > 0) {
+        body[0].set(startX, startY, symbol);
+    }
+    for (int i = blockCount; i < BLOCKS_COUNT; ++i) {
+        body[i].set(0, 0, ' ');
+    }
 }
 
 // Places the 4 blocks for the selected shape; body[1] serves as the rotation pivot.
@@ -63,9 +75,9 @@ void Tetromino::initShape(int startX, int startY) {
     }
 }
 
-// Shifts all 4 blocks of the piece by (dirX, dirY).
+// Shifts all active blocks of the piece by (dirX, dirY).
 void Tetromino::move(int dirX, int dirY) {
-    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+    for (int i = 0; i < blockCount; ++i) {        
         body[i].move(dirX, dirY);
     }
 }
@@ -104,19 +116,21 @@ void Tetromino::rotateCounterClockwise() {
 // Maps each TetrominoType to its configured Windows console color.
 int getColorForType(TetrominoType type) {
     switch (type) {
-        case TetrominoType::I: return COLOR_I;
-        case TetrominoType::O: return COLOR_O;
-        case TetrominoType::T: return COLOR_T;
-        case TetrominoType::S: return COLOR_S;
-        case TetrominoType::Z: return COLOR_Z;
-        case TetrominoType::J: return COLOR_J;
-        case TetrominoType::L: return COLOR_L;
-        case TetrominoType::NONE:
-        default:               return COLOR_DEFAULT;
+    case TetrominoType::I:     return COLOR_I;
+    case TetrominoType::O:     return COLOR_O;
+    case TetrominoType::T:     return COLOR_T;
+    case TetrominoType::S:     return COLOR_S;
+    case TetrominoType::Z:     return COLOR_Z;
+    case TetrominoType::J:     return COLOR_J;
+    case TetrominoType::L:     return COLOR_L;
+    case TetrominoType::DRILL: return COLOR_DRILL;   
+    case TetrominoType::LASER: return COLOR_LASER;   
+    case TetrominoType::NONE:
+    default:                   return COLOR_DEFAULT;
     }
 }
 
-int Tetromino::getColor() {
+int Tetromino::getColor() const {                        
     return getColorForType(type);
 }
 
@@ -125,7 +139,7 @@ void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) {
     if (useColor) {
         setTextColor(getColor());
     }
-    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+    for (int i = 0; i < blockCount; ++i) {        
         Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), body[i].getChar());
         screenPoint.draw();
     }
@@ -136,7 +150,7 @@ void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) {
 
 // Clears each block from the screen by drawing spaces over its current position.
 void Tetromino::erase(int boardLeftX, int boardTopY) {
-    for (int i = 0; i < BLOCKS_COUNT; ++i) {
+    for (int i = 0; i < blockCount; ++i) {        
         Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), ' ');
         screenPoint.draw();
     }
