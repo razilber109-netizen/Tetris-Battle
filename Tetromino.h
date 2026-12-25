@@ -46,6 +46,7 @@ public:
     int getColor() const;                                               
     int getBlockCount() const { return blockCount; }                    
     Point& getPoint(int index) { return body[index]; }
+    const Point& getPoint(int index) const { return body[index]; }
 
     // Movement helpers in board coordinates (+X right, +Y down).
     void move(int dirX, int dirY);
@@ -57,7 +58,12 @@ public:
     // Polymorphic hooks overridden by special blocks.
     virtual void rotateClockwise();                                       
     virtual void rotateCounterClockwise();                                
-    virtual bool canMoveSideways() const { return true; }                 
+    virtual bool canMoveSideways() const { return true; }             
+    virtual bool canDrill() const { return false; }
+    virtual bool isDrilling() const { return false; }
+    virtual void startDrilling() {}
+    virtual bool clearsRowOnLock() const { return false; }
+    virtual Tetromino* clone() const { return new Tetromino(*this); }
 
     // Renders or clears the piece on screen relative to the board's top-left corner.
     void draw(int boardLeftX, int boardTopY, bool useColor = true);
@@ -73,8 +79,9 @@ public:
     DrillPiece(int startX = 4, int startY = 0)
         : Tetromino(TetrominoType::DRILL, startX, startY, DRILL_CHAR, 1) {}
 
-    bool isDrilling() const { return drilling; }
-    void startDrilling() { drilling = true; }
+    bool canDrill() const override { return true; }
+    bool isDrilling() const override { return drilling; }
+    void startDrilling() override { drilling = true; }
 
     // Cannot move left/right once drilling has started.
     bool canMoveSideways() const override { return !drilling; }
@@ -82,6 +89,8 @@ public:
     // Single-block piece does not rotate.
     void rotateClockwise() override {}
     void rotateCounterClockwise() override {}
+
+    Tetromino* clone() const override { return new DrillPiece(*this); }
 };
 
 // Special 1x1 block ('*') that clears the row it lands on without sending garbage.
@@ -93,4 +102,8 @@ public:
     // Single-block piece does not rotate.
     void rotateClockwise() override {}
     void rotateCounterClockwise() override {}
+
+    Tetromino* clone() const override { return new LaserPiece(*this); }
+
+    bool clearsRowOnLock() const override { return true; }
 };

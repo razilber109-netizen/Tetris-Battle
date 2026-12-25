@@ -14,9 +14,9 @@ void Board::clear() {
 }
 
 // Validates that every block of the piece (plus optional offset) is inside the board and unoccupied.
-bool Board::isValidPosition(Tetromino piece, int offsetX, int offsetY) {
-    for (int i = 0; i < BLOCKS_COUNT; ++i) {
-        Point& p = piece.getPoint(i);
+bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) {
+    for (int i = 0; i < piece.getBlockCount(); ++i) {
+        const Point& p = piece.getPoint(i);
         int boardX = p.getX() + offsetX;
         int boardY = p.getY() + offsetY;
 
@@ -32,9 +32,9 @@ bool Board::isValidPosition(Tetromino piece, int offsetX, int offsetY) {
 }
 
 // Writes the piece's type ID into the grid cells it currently occupies.
-void Board::lockPiece(Tetromino piece) {
-    for (int i = 0; i < BLOCKS_COUNT; ++i) {
-        Point& p = piece.getPoint(i);
+void Board::lockPiece(const Tetromino& piece) {
+    for (int i = 0; i < piece.getBlockCount(); ++i) {
+        const Point& p = piece.getPoint(i);
         int boardX = p.getX();
         int boardY = p.getY();
 
@@ -78,6 +78,29 @@ int Board::clearFullLines() {
         }
     }
     return linesCleared;
+}
+
+// Clears a single cell if it is inside the board bounds.
+void Board::clearCell(int row, int col) {
+    if (row >= 0 && row < BOARD_HEIGHT && col >= 0 && col < BOARD_WIDTH) {
+        grid[row][col] = EMPTY_CELL;
+    }
+}
+
+// Clears an entire row and collapses every row above it down by one.
+void Board::clearRow(int row) {
+    if (row < 0 || row >= BOARD_HEIGHT) {
+        return;
+    }
+
+    for (int r = row; r > 0; --r) {
+        for (int c = 0; c < BOARD_WIDTH; ++c) {
+            grid[r][c] = grid[r - 1][c];
+        }
+    }
+    for (int c = 0; c < BOARD_WIDTH; ++c) {
+        grid[0][c] = EMPTY_CELL;
+    }
 }
 
 // Pushes the board up by count rows and appends garbage rows; fails if top rows would overflow.

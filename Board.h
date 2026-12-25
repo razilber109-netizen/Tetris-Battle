@@ -18,13 +18,19 @@
         void clear();
 
         // Returns true if piece shifted by (offsetX, offsetY) stays in bounds and does not overlap locked blocks.
-        bool isValidPosition(Tetromino piece, int offsetX = 0, int offsetY = 0);
+        bool isValidPosition(const Tetromino& piece, int offsetX = 0, int offsetY = 0);
 
         // Copies the piece's 4 blocks permanently into the grid.
-        void lockPiece(Tetromino piece);
+        void lockPiece(const Tetromino& piece);
 
         // Removes all completely filled rows, shifts rows above downward, and returns the count cleared.
         int clearFullLines();
+
+        // Clears a single cell (used by DrillPiece as it burrows downward).
+        void clearCell(int row, int col);
+
+        // Clears an entire row and shifts rows above it downward (used by LaserPiece).
+        void clearRow(int row);
 
         // Pushes existing rows up by count and inserts garbage rows at the bottom; returns false on top overflow.
         bool addGarbageLines(int count);

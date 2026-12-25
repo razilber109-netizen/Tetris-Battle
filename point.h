@@ -12,8 +12,8 @@ public:
     Point(int _x, int _y, char _ch = '#');
 
     // Getters and setters.
-    int getX() { return x; }
-    int getY() { return y; }
+    int getX() const { return x; }
+    int getY() const{ return y; }
     char getChar() { return ch; }
 
     void setX(int _x) { x = _x; }
