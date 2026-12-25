@@ -3,11 +3,9 @@
 #include <iostream>
 
 // Default constructor initializes an empty point at the origin.
-Point::Point() : Point(0, 0, ' ') {
-}
+Point::Point() : Point(0, 0, ' ') {}
 
-Point::Point(int _x, int _y, char _ch) : x(_x), y(_y), ch(_ch) {
-}
+Point::Point(int _x, int _y, char _ch) : x(_x), y(_y), ch(_ch) {}
 
 // Updates both coordinates and the display character at once.
 void Point::set(int _x, int _y, char _ch) {
@@ -23,17 +21,12 @@ void Point::move(int dirX, int dirY) {
 }
 
 // Draws either customChar (when non-zero) or the stored character at (x, y).
-void Point::draw(char customChar) {
+void Point::draw(char customChar) const {
     gotoxy(x, y);
-    if (customChar != 0) {
-        std::cout << customChar;
-    } else {
-        std::cout << ch;
-    }
+    std::cout << (customChar != 0 ? customChar : ch);
 }
 
 // Overwrites the point's screen position with a blank space.
-void Point::erase() {
-    gotoxy(x, y);
-    std::cout << ' ';
+void Point::erase() const {
+    draw(' ');
 }

@@ -13,8 +13,8 @@ public:
 
     // Getters and setters.
     int getX() const { return x; }
-    int getY() const{ return y; }
-    char getChar() { return ch; }
+    int getY() const { return y; }
+    char getChar() const { return ch; }
 
     void setX(int _x) { x = _x; }
     void setY(int _y) { y = _y; }
@@ -25,8 +25,8 @@ public:
     void move(int dirX, int dirY);
 
     // Draws the point's character (or customChar if provided) at (x, y).
-    void draw(char customChar = 0);
+    void draw(char customChar = 0) const;
 
     // Erases the point on screen by printing a space at (x, y).
-    void erase();
+    void erase() const;
 };

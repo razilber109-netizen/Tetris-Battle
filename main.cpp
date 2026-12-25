@@ -1,12 +1,10 @@
 #include <cstdlib>
 #include <ctime>
-#include "io_utils.h"
 #include "GameManager.h"
 
 int main() {
-    // Prepare the console cursor and seed the random number generator.
-    hideCursor();
-    srand((unsigned int)(time(nullptr)));
+    // Seed the random number generator once for the whole run.
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
 
     // Create and start the main Tetris Battle game controller.
     GameManager game;

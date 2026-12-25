@@ -105,16 +105,18 @@ void Board::clearRow(int row) {
 
 // Pushes the board up by count rows and appends garbage rows; fails if top rows would overflow.
 bool Board::addGarbageLines(int count) {
-    if (count <= 0)
+    if (count <= 0) {
         return true;
+    }
 
-    if (count > BOARD_HEIGHT)
+    if (count > BOARD_HEIGHT) {
         count = BOARD_HEIGHT;
+    }
 
     // Check whether any occupied cell in the top count rows would be pushed out of bounds.
     for (int i = 0; i < count; ++i) {
         for (int col = 0; col < BOARD_WIDTH; ++col) {
-            if (grid[i][col] != 0) {
+            if (grid[i][col] != EMPTY_CELL) {
                 return false;
             }
         }
@@ -126,23 +128,27 @@ bool Board::addGarbageLines(int count) {
             grid[row][col] = grid[row + count][col];
         }
     }
-    // Garbage rows contain two random empty cells so they are not completely solid.
-    int hole1 = rand() % BOARD_WIDTH;
-    int hole2 = rand() % BOARD_WIDTH;
+
+    // Per spec, all garbage lines added in the same attack share the same two random hole columns.
+    int hole1 = std::rand() % BOARD_WIDTH;
+    int hole2 = std::rand() % BOARD_WIDTH;
 
     while (hole2 == hole1) {
-        hole2 = rand() % BOARD_WIDTH;
+        hole2 = std::rand() % BOARD_WIDTH;
     }
 
     // Fill the newly exposed bottom rows with garbage blocks except at the two hole columns.
     for (int row = BOARD_HEIGHT - count; row < BOARD_HEIGHT; ++row) {
         for (int col = 0; col < BOARD_WIDTH; ++col) {
-            if (col != hole1 && col != hole2)
+            if (col != hole1 && col != hole2) {
                 grid[row][col] = GARBAGE_CELL;
-            else
-                grid[row][col] = 0;
+            }
+            else {
+                grid[row][col] = EMPTY_CELL;
+            }
         }
     }
+
     return true;
 }
 
@@ -164,30 +170,34 @@ void Board::drawBorders(int leftX, int topY) {
 
 // Renders all grid cells: spaces for empty, '%' for garbage, and '#' for locked Tetromino blocks.
 void Board::draw(int leftX, int topY, bool useColor) {
+    int lastColor = -1; // Tracks active color to avoid redundant console calls.
+
     for (int r = 0; r < BOARD_HEIGHT; ++r) {
+        gotoxy(leftX, topY + r); // Move cursor once per row instead of once per cell.
+
         for (int c = 0; c < BOARD_WIDTH; ++c) {
-            gotoxy(leftX + c, topY + r);
-            if (grid[r][c] == EMPTY_CELL) {
-                if (useColor) {
-                    resetTextColor();
-                }
-                std::cout << ' ';
+            int cell = grid[r][c];
+            char symbol = ' ';
+            int color = COLOR_DEFAULT;
+
+            if (cell == GARBAGE_CELL) {
+                symbol = '%';
+                color = COLOR_GARBAGE;
             }
-            else if (grid[r][c] == GARBAGE_CELL) {
-                if (useColor) {
-                    setTextColor(COLOR_GARBAGE);
-                }
-                std::cout << '%';
+            else if (cell != EMPTY_CELL) {
+                symbol = '#';
+                color = getColorForType(static_cast<TetrominoType>(cell));
             }
-            else {
-                if (useColor) {
-                    setTextColor(getColorForType((TetrominoType)grid[r][c]));
-                }
-                std::cout << '#';
+
+            if (useColor && color != lastColor) {
+                setTextColor(color);
+                lastColor = color;
             }
+            std::cout << symbol;
         }
     }
-    if (useColor) {
+
+    if (useColor && lastColor != COLOR_DEFAULT) {
         resetTextColor();
     }
 }

@@ -1,5 +1,4 @@
-#ifndef TETRIS_BATTLE_GAMECONFIG_H
-#define TETRIS_BATTLE_GAMECONFIG_H
+#pragma once
 
 // Console screen dimensions required by the assignment.
 constexpr int SCREEN_WIDTH = 80;
@@ -9,10 +8,21 @@ constexpr int SCREEN_HEIGHT = 25;
 constexpr int BOARD_WIDTH = 10;
 constexpr int BOARD_HEIGHT = 20;
 
-// Board positions on the console screen.
-constexpr int PLAYER1_X = 12; // Left board starting column.
-constexpr int PLAYER2_X = 48; // Right board starting column.
-constexpr int BOARDS_Y = 2;   // Starting row for both boards.
+// Board positions on the console screen (centered on 80x25 with side panels).
+constexpr int PLAYER1_X = 8;  // Left board starting column (borders: 7..18).
+constexpr int PLAYER2_X = 44; // Right board starting column (borders: 43..54).
+constexpr int BOARDS_Y = 2;   // Starting row for both boards (bottom border: 22).
+
+// Active piece spawn coordinates inside a board.
+constexpr int SPAWN_X = 4;
+constexpr int SPAWN_Y = 0;
+
+// Side info panel layout relative to each board's (boardLeftX, boardTopY).
+constexpr int PANEL_OFFSET_X = BOARD_WIDTH + 3;      // 2-space gap after the right board wall.
+constexpr int PANEL_INNER_WIDTH = 14;                // Inner width between '|' walls (total width = 16).
+constexpr int PANEL_HEIGHT = 12;                     // Total panel height including top/bottom borders.
+constexpr int PREVIEW_OFFSET_X = PANEL_OFFSET_X + 6; // Centers a 4-wide piece inside the panel.
+constexpr int PREVIEW_OFFSET_Y = 8;                  // Row offset inside the panel below "NEXT:".
 
 // Timing and game speed in milliseconds.
 constexpr int SLEEP_MS = 50;       // Delay between keyboard checks.
@@ -56,5 +66,3 @@ constexpr int GARBAGE_SINGLE = 0;
 constexpr int GARBAGE_DOUBLE = 1;
 constexpr int GARBAGE_TRIPLE = 2;
 constexpr int GARBAGE_TETRIS = 4;
-
-#endif // TETRIS_BATTLE_GAMECONFIG_H

@@ -22,15 +22,21 @@ static Tetromino* createPiece(TetrominoType type, int startX, int startY) {
     }
 }
 
+// Base constructor for derived players without keyboard controls (e.g., AI).
+Player::Player(int boardX, int boardY, PieceSequence& seq, const char* playerLabel)
+    : board(), currentPiece(nullptr), gameOver(false),
+    boardLeftX(boardX), boardTopY(boardY), score(0), linesClearedCount(0), colorMode(true),
+    keys{}, sequence(seq), currentPieceIndex(0), nextPiece(nullptr),
+    label(playerLabel != nullptr ? playerLabel : "PLAYER") {}
+
 // Stores board screen coordinates, normalized lowercase key bindings, and shared piece sequence.
-Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq)
-    : boardLeftX(boardX), boardTopY(boardY), score(0), linesClearedCount(0), gameOver(false), colorMode(true),
-    sequence(seq), currentPieceIndex(0), board(), currentPiece(nullptr), nextPiece(nullptr) {
+Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq,
+    const char* playerLabel)
+    : Player(boardX, boardY, seq, playerLabel) {
     for (int i = 0; i < NUM_KEYS; ++i) {
         keys[i] = toLowerChar(playerKeys[i]);
     }
 }
-
 Player::~Player() {
     delete currentPiece;
     delete nextPiece;
@@ -48,22 +54,25 @@ void Player::init() {
 
     delete currentPiece;
     delete nextPiece;
-    currentPiece = createPiece(sequence.getPieceAt(currentPieceIndex), 4, 0);
-    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 12, 2);
+    currentPiece = createPiece(sequence.getPieceAt(currentPieceIndex), SPAWN_X, SPAWN_Y);
+    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
 }
 
-// Moves the preview piece from (12, 2) to the spawn point (4, 0) and draws the next preview piece.
+// Promotes nextPiece from its preview origin (0, 0) to the spawn point and draws the next preview piece.
 void Player::spawnNewPiece() {
     currentPieceIndex++;
 
-    nextPiece->erase(boardLeftX, boardTopY);
+    int previewX = boardLeftX + PREVIEW_OFFSET_X;
+    int previewY = boardTopY + PREVIEW_OFFSET_Y;
+
+    nextPiece->erase(previewX, previewY);
 
     delete currentPiece;
     currentPiece = nextPiece;
-    currentPiece->move(-8, -2); // Translate from NEXT preview offset (12, 2) to spawn (4, 0).
+    currentPiece->move(SPAWN_X, SPAWN_Y);
 
-    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 12, 2);
-    nextPiece->draw(boardLeftX, boardTopY, colorMode);
+    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
+    nextPiece->draw(previewX, previewY, colorMode);
 
     // If the newly spawned piece immediately collides, this player loses.
     if (!board.isValidPosition(*currentPiece, 0, 0)) {
@@ -84,7 +93,11 @@ void Player::tryMove(int dx, int dy) {
 }
 
 // Tests rotation on a polymorphic clone and commits it only if the rotated blocks fit.
-void Player::tryRotate(bool clockwise) {
+bool Player::tryRotate(bool clockwise) {
+    if (!currentPiece->canRotate()) {
+        return false;
+    }
+
     Tetromino* temp = currentPiece->clone();
     if (clockwise) {
         temp->rotateClockwise();
@@ -98,9 +111,11 @@ void Player::tryRotate(bool clockwise) {
         delete currentPiece;
         currentPiece = temp;
         currentPiece->draw(boardLeftX, boardTopY, colorMode);
+        return true;
     }
     else {
         delete temp;
+        return false;
     }
 }
 
@@ -308,16 +323,48 @@ void Player::receiveGarbageLines(int count) {
     }
 }
 
-// Renders the complete player UI: borders, board, score header, NEXT preview, and falling piece.
+// Draws the bordered info panel frame, player title, and "NEXT:" header.
+void Player::drawInfoPanel() const {
+    int panelX = boardLeftX + PANEL_OFFSET_X;
+
+    if (colorMode) {
+        resetTextColor();
+    }
+
+    for (int row = 0; row < PANEL_HEIGHT; ++row) {
+        gotoxy(panelX, boardTopY + row);
+        if (row == 0 || row == 2 || row == 5 || row == PANEL_HEIGHT - 1) {
+            std::cout << '+';
+            for (int i = 0; i < PANEL_INNER_WIDTH; ++i) {
+                std::cout << '-';
+            }
+            std::cout << '+';
+        }
+        else {
+            std::cout << '|';
+            for (int i = 0; i < PANEL_INNER_WIDTH; ++i) {
+                std::cout << ' ';
+            }
+            std::cout << '|';
+        }
+    }
+
+    gotoxy(panelX + 2, boardTopY + 1);
+    std::cout << label;
+
+    gotoxy(panelX + 2, boardTopY + 6);
+    std::cout << "NEXT:";
+}
+
+// Renders the complete player UI: borders, board, side info panel, NEXT preview, and falling piece.
 void Player::drawFull() {
     board.drawBorders(boardLeftX, boardTopY);
     board.draw(boardLeftX, boardTopY, colorMode);
+    drawInfoPanel();
     updateScoreDisplay();
 
-    gotoxy(boardLeftX + 12, boardTopY + 1);
-    std::cout << "NEXT:";
     if (nextPiece != nullptr) {
-        nextPiece->draw(boardLeftX, boardTopY, colorMode);
+        nextPiece->draw(boardLeftX + PREVIEW_OFFSET_X, boardTopY + PREVIEW_OFFSET_Y, colorMode);
     }
 
     if (!gameOver && currentPiece != nullptr) {
@@ -325,8 +372,17 @@ void Player::drawFull() {
     }
 }
 
-// Prints the player's current score and line count on the row directly above the board.
+// Prints the player's current score and line count inside the side info panel.
 void Player::updateScoreDisplay() {
-    gotoxy(boardLeftX, boardTopY - 1);
-    std::cout << "Score: " << score << " | Lines: " << linesClearedCount << "   ";
+    int panelX = boardLeftX + PANEL_OFFSET_X;
+
+    if (colorMode) {
+        resetTextColor();
+    }
+
+    gotoxy(panelX + 2, boardTopY + 3);
+    std::cout << "Score: " << score;
+
+    gotoxy(panelX + 2, boardTopY + 4);
+    std::cout << "Lines: " << linesClearedCount;
 }

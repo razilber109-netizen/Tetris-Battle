@@ -1,42 +1,54 @@
-#ifndef TETRIS_BATTLE_GAMEMANAGER_H
-    #define TETRIS_BATTLE_GAMEMANAGER_H
+#pragma once
+#include "Player.h"
+#include "GameConfig.h"
+#include "ComputerPlayer.h"
 
-    #include "Player.h"
-    #include "GameConfig.h"
+// Selects which combination of human and AI players compete in a match.
+enum class GameMode {
+    HUMAN_VS_HUMAN,
+    HUMAN_VS_COMPUTER,
+    COMPUTER_VS_COMPUTER
+};
 
-    // Controls the main menu, match lifecycle, two-player game loop, and garbage exchange.
-    class GameManager {
-    public:
-        GameManager();
+// Controls the main menu, match lifecycle, two-player game loop, and garbage exchange.
+class GameManager {
+public:
+    GameManager();
+    ~GameManager();
 
-        // Runs the top-level menu loop until the user exits.
-        void run();
+    GameManager(const GameManager&) = delete;
+    GameManager& operator=(const GameManager&) = delete;
 
-    private:
-        PieceSequence pieceSequence; // Shared piece order for both players.
+    // Runs the top-level menu loop until the user exits.
+    void run();
 
-        Player player1;
-        Player player2;
+private:
+    PieceSequence pieceSequence; // Shared piece order for both players.
 
-        bool isGamePaused; // True when a match is paused via ESC and can be resumed.
-        bool isColorMode;  // True when colored Tetromino rendering is enabled.
+    Player* player1 = nullptr;
+    Player* player2 = nullptr;
 
-        // Menu and UI screens.
-        void showMenu();
-        void showInstructions();
-        void showGameOverBanner(int winner);
+    bool isGamePaused; // True when a match is paused via ESC and can be resumed.
+    bool isColorMode;  // True when colored Tetromino rendering is enabled.
 
-        // Match lifecycle helpers.
-        void startNewGame();
-        void resumeGame();
-        void gameLoop();
+    // Menu and UI screens.
+    void showMenu();
+    void showInstructions();
+    void showGameOverBanner(int winner);
 
-        // Checks if either player lost, announces the winner, and returns true if the match ended.
-        bool handleGameOverIfNeeded();
+    // Match lifecycle helpers.
+    void startNewGame(GameMode mode);
+    void clearPlayers();
+    Difficulty askDifficulty(const char* playerLabel);
+    void applyGarbageExchange(int p1Cleared, int p2Cleared);
+    void resumeGame();
+    void gameLoop();
+    void runCurrentMatch();
+    bool resolveTurnOutcome(int p1Cleared, int p2Cleared);
 
-        // Converts the number of lines cleared in a single move into garbage lines for the opponent.
-        int  calculateGarbage(int linesCleared);
-    };
+    // Checks if either player lost, announces the winner, and returns true if the match ended.
+    bool handleGameOverIfNeeded();
 
-
-#endif //TETRIS_BATTLE_GAMEMANAGER_H
+    // Converts the number of lines cleared in a single move into garbage lines for the opponent.
+    int  calculateGarbage(int linesCleared);
+};

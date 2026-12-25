@@ -18,21 +18,28 @@ enum KeyIndex {
 // Manages one player's board, active/next pieces, score, controls, and garbage handling.
 class Player {
 public:
-    Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq);
-    ~Player();
+    Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq,
+        const char* playerLabel = "PLAYER");
+    virtual ~Player();
 
     Player(const Player&) = delete;
     Player& operator=(const Player&) = delete;
 
     // Resets score, board, and spawns the initial current and next pieces.
-    void init();
+    virtual void init();
 
     // Handles a keyboard input; returns true if the key belongs to this player.
     // If linesClearedOut is non-null, writes how many lines were cleared (e.g., on hard drop).
-    bool handleKeyPress(char key, int* linesClearedOut = nullptr);
+    virtual bool handleKeyPress(char key, int* linesClearedOut = nullptr);
 
     // Advances gravity by one step; returns the number of cleared lines if the piece locked.
     int  updateStep();
+
+    // Runs one AI action tick for computer players; returns lines cleared if a hard drop locked the piece.
+    virtual int performTickAction() { return 0; }
+
+    // Identifies whether this player is controlled by the AI.
+    virtual bool isComputer() const { return false; }
 
     // Applies incoming garbage lines from the opponent and adjusts/checks the active piece.
     void receiveGarbageLines(int count);
@@ -40,7 +47,7 @@ public:
     // Redraws the borders, board cells, score header, NEXT preview, and active piece.
     void drawFull();
 
-    // Updates the score and cleared-line counters printed above the board.
+    // Updates the score and cleared-line counters printed inside the side panel.
     void updateScoreDisplay();
 
     void setColorMode(bool enabled) { colorMode = enabled; }
@@ -48,35 +55,44 @@ public:
     int  getScore() { return score; }
     int  getLinesCleared() { return linesClearedCount; }
 
+protected:
+    Board board;
+    Tetromino* currentPiece = nullptr;
+    bool gameOver;
+
+    // Constructor for derived players that do not use keyboard controls (e.g., AI).
+    Player(int boardX, int boardY, PieceSequence& seq, const char* playerLabel = "PLAYER");
+
+    // Promotes nextPiece into currentPiece and fetches a new preview piece.
+    virtual void spawnNewPiece();
+
+    // Moves currentPiece by (dx, dy) if the destination is valid.
+    void tryMove(int dx, int dy);
+
+    // Rotates currentPiece if collision-free; returns true if the piece rotated.
+    bool tryRotate(bool clockwise);
+
+    // Instantly drops currentPiece to the lowest valid row and locks it.
+    int  executeHardDrop();
+
 private:
     int boardLeftX;           // Console X coordinate of column 0 of this player's board.
     int boardTopY;            // Console Y coordinate of row 0 of this player's board.
     int score;
     int linesClearedCount;
-    bool gameOver;
     bool colorMode;
     char keys[NUM_KEYS];      // Lowercase key bindings for this player.
     PieceSequence& sequence;  // Reference to the shared piece sequence.
     size_t currentPieceIndex; // Current position inside the shared sequence.
-    Board board;
-    Tetromino* currentPiece = nullptr;
     Tetromino* nextPiece = nullptr;
-
-    // Promotes nextPiece into currentPiece and fetches a new preview piece.
-    void spawnNewPiece();
+    const char* label;        // Title printed at the top of the player's side panel.
 
     // Locks currentPiece onto the board, clears full lines, updates score, and spawns the next piece.
     int  lockAndProcessLines();
 
-    // Moves currentPiece by (dx, dy) if the destination is valid.
-    void tryMove(int dx, int dy);
-
-    // Rotates currentPiece if the rotated position does not collide.
-    void tryRotate(bool clockwise);
-
-    // Instantly drops currentPiece to the lowest valid row and locks it.
-    int  executeHardDrop();
-
     // Advances a DrillPiece by one step: descends, destroys a block below, or vanishes at the floor.
     void handleDrillStep();
+
+    // Draws the bordered info panel frame, player title, and "NEXT:" header.
+    void drawInfoPanel() const;
 };

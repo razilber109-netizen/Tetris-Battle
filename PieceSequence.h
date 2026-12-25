@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <vector>
 #include "Tetromino.h"
 
@@ -6,13 +7,12 @@
 class PieceSequence {
 private:
     std::vector<TetrominoType> sequence; // Lazily grown history of generated piece types.
-    TetrominoType generateRandomType();
 
 public:
-    PieceSequence();
+    PieceSequence() = default;
 
     // Returns the piece at the given 0-based index, generating new pieces as needed.
-    TetrominoType getPieceAt(size_t index);
+    TetrominoType getPieceAt(std::size_t index);
 
     // Clears the sequence when starting a new match.
     void reset();

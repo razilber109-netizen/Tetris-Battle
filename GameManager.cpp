@@ -8,6 +8,7 @@
 // { LEFT, RIGHT, ROTATE_CW, ROTATE_CCW, DROP, HARD_DROP }.
 static const char P1_KEYS[NUM_KEYS] = { 'a', 'd', 'w', 'q', 's', 'x' };
 static const char P2_KEYS[NUM_KEYS] = { 'j', 'l', 'i', 'u', 'k', 'm' };
+static constexpr char ESC_KEY = 27;
 
 // Reads a key from console input, discarding two-byte extended keys (arrows, F-keys).
 static int readKey() {
@@ -19,15 +20,25 @@ static int readKey() {
     return ch;
 }
 
-// Initializes both players with their screen positions, controls, and the shared piece sequence.
+// Initializes the game manager with no active players and color mode enabled.
 GameManager::GameManager()
     : pieceSequence(),
-    player1(PLAYER1_X, BOARDS_Y, P1_KEYS, pieceSequence),
-    player2(PLAYER2_X, BOARDS_Y, P2_KEYS, pieceSequence),
+    player1(nullptr),
+    player2(nullptr),
     isGamePaused(false),
-    isColorMode(true) {
+    isColorMode(true) {}
+
+GameManager::~GameManager() {
+    clearPlayers();
 }
 
+// Deletes any active player instances and resets both pointers to nullptr.
+void GameManager::clearPlayers() {
+    delete player1;
+    delete player2;
+    player1 = nullptr;
+    player2 = nullptr;
+}
 // Returns how many garbage lines to send to the opponent based on lines cleared simultaneously.
 int GameManager::calculateGarbage(int linesCleared) {
     switch (linesCleared) {
@@ -37,6 +48,19 @@ int GameManager::calculateGarbage(int linesCleared) {
     }
 
     return GARBAGE_SINGLE;
+}
+
+// Sends garbage lines to the opponent according to the rules in calculateGarbage().
+void GameManager::applyGarbageExchange(int p1Cleared, int p2Cleared) {
+    int p1Garbage = calculateGarbage(p1Cleared);
+    if (p1Garbage > 0) {
+        player2->receiveGarbageLines(p1Garbage);
+    }
+
+    int p2Garbage = calculateGarbage(p2Cleared);
+    if (p2Garbage > 0) {
+        player1->receiveGarbageLines(p2Garbage);
+    }
 }
 
 // Displays the main menu in a loop and dispatches the user's selected option.
@@ -52,19 +76,24 @@ void GameManager::run() {
         if (rawKey < 0) {
             continue;
         }
-        choice = (char)rawKey;
+        choice = static_cast<char>(rawKey);
 
         switch (choice) {
         case '1':
-            startNewGame();
+            startNewGame(GameMode::HUMAN_VS_HUMAN);
             break;
         case '2':
-            if (isGamePaused) {
+            startNewGame(GameMode::HUMAN_VS_COMPUTER);
+            break;
+        case '3':
+            startNewGame(GameMode::COMPUTER_VS_COMPUTER);
+            break;
+        case '4':
+            if (isGamePaused && player1 != nullptr && player2 != nullptr) {
                 resumeGame();
             }
             break;
-        case '3':
-
+        case '5':
             isColorMode = !isColorMode;
             break;
         case '8':
@@ -84,98 +113,172 @@ void GameManager::run() {
 
 // Renders the main menu options (showing Continue only when a match is paused).
 void GameManager::showMenu() {
-    gotoxy(25, 5);
+    gotoxy(22, 5);
     std::cout << "=============================";
-    gotoxy(25, 6);
+    gotoxy(22, 6);
     std::cout << "    TETRIS BATTLE - MENU     ";
-    gotoxy(25, 7);
+    gotoxy(22, 7);
     std::cout << "=============================";
 
-    gotoxy(25, 9);
-    std::cout << "(1) Start a new game";
+    gotoxy(22, 9);
+    std::cout << "(1) Human vs Human";
+
+    gotoxy(22, 10);
+    std::cout << "(2) Human vs Computer (Human on left)";
+
+    gotoxy(22, 11);
+    std::cout << "(3) Computer vs Computer";
 
     if (isGamePaused) {
-        gotoxy(25, 10);
-        std::cout << "(2) Continue paused game";
+        gotoxy(22, 12);
+        std::cout << "(4) Continue a paused game";
     }
 
-    gotoxy(25, 11);
-    std::cout << "(3) Toggle Color Mode [Current: "
+    gotoxy(22, 13);
+    std::cout << "(5) Toggle Color Mode [Current: "
         << (isColorMode ? "ON" : "OFF") << "]";
 
-    gotoxy(25, 12);
-    std::cout << "(8) Present instructions and keys";
+    gotoxy(22, 14);
+    std::cout << "(8) Instructions and keys";
 
-    gotoxy(25, 13);
+    gotoxy(22, 15);
     std::cout << "(9) EXIT";
 
-    gotoxy(25, 15);
+    gotoxy(22, 17);
     std::cout << "Please select an option: ";
 }
 
-// Displays the controls for both players and waits for any key to return to the menu.
+// Displays the controls for both players, special blocks, and waits for any key to return to the menu.
 void GameManager::showInstructions() {
     clear_screen();
     gotoxy(10, 2);
     std::cout << "--- GAME INSTRUCTIONS & KEYS ---";
 
-    gotoxy(10, 5);
+    gotoxy(10, 4);
     std::cout << "Player 1 (Left):";
-    gotoxy(10, 6);
+    gotoxy(10, 5);
     std::cout << "A/a: Left | D/d: Right | W/w: Rotate CW | Q/q: Rotate CCW";
-    gotoxy(10, 7);
+    gotoxy(10, 6);
     std::cout << "S/s: Drop (2 rows) | X/x: Hard Drop";
 
-    gotoxy(10, 10);
-    std::cout << "Player 2 (Right):";
-    gotoxy(10, 11);
+    gotoxy(10, 8);
+    std::cout << "Player 2 (Right - ignored for Computer):";
+    gotoxy(10, 9);
     std::cout << "J/j: Left | L/l: Right | I/i: Rotate CW | U/u: Rotate CCW";
-    gotoxy(10, 12);
+    gotoxy(10, 10);
     std::cout << "K/k: Drop (2 rows) | M/m: Hard Drop";
 
-    gotoxy(10, 15);
+    gotoxy(10, 12);
+    std::cout << "Special Blocks:";
+    gotoxy(10, 13);
+    std::cout << DRILL_CHAR << " (Drill): Drills down to floor (locks sideways/drop on hit).";
+    gotoxy(10, 14);
+    std::cout << LASER_CHAR << " (Laser): Clears landed row (" << SCORE_SINGLE << " pts, no garbage).";
+
+    gotoxy(10, 16);
+    std::cout << "Garbage: Clear 2/3/4 lines to send "
+        << GARBAGE_DOUBLE << "/" << GARBAGE_TRIPLE << "/" << GARBAGE_TETRIS << " lines.";
+
+    gotoxy(10, 18);
     std::cout << "General: ESC pauses the game and returns to the menu.";
-    gotoxy(10, 17);
+    gotoxy(10, 20);
     std::cout << "Press any key to return to menu...";
 
     readKey();
 }
 
-// Resets the shared piece sequence and both players, redraws the screen, and enters the game loop.
-void GameManager::startNewGame() {
-    isGamePaused = false;
+// Prompts the user to pick an AI difficulty level for the specified board side.
+Difficulty GameManager::askDifficulty(const char* playerLabel) {
+    clear_screen();
+    gotoxy(22, 6);
+    std::cout << "Select difficulty for " << playerLabel << ":";
+    gotoxy(25, 9);
+    std::cout << "(1) BEST";
+    gotoxy(25, 10);
+    std::cout << "(2) GOOD";
+    gotoxy(25, 11);
+    std::cout << "(3) NOVICE";
+    gotoxy(22, 13);
+    std::cout << "Please select an option: ";
 
-    pieceSequence.reset(); 
-    player1.setColorMode(isColorMode);
-    player2.setColorMode(isColorMode);
-    player1.init();
-    player2.init();
+    while (true) {
+        int rawKey = readKey();
+        if (rawKey < 0) {
+            continue;
+        }
+        switch (static_cast<char>(rawKey)) {
+        case '1': return Difficulty::BEST;
+        case '2': return Difficulty::GOOD;
+        case '3': return Difficulty::NOVICE;
+        default: break;
+        }
+    }
+}
+
+// Allocates players according to mode, resets sequence/state, and enters the game loop.
+void GameManager::startNewGame(GameMode mode) {
+    Difficulty p1Diff = Difficulty::BEST;
+    Difficulty p2Diff = Difficulty::BEST;
+
+    if (mode == GameMode::HUMAN_VS_COMPUTER) {
+        p2Diff = askDifficulty("Computer (Right)");
+    }
+    else if (mode == GameMode::COMPUTER_VS_COMPUTER) {
+        p1Diff = askDifficulty("Computer 1 (Left)");
+        p2Diff = askDifficulty("Computer 2 (Right)");
+    }
+
+    isGamePaused = false;
+    clearPlayers();
+
+    if (mode == GameMode::HUMAN_VS_HUMAN) {
+        player1 = new Player(PLAYER1_X, BOARDS_Y, P1_KEYS, pieceSequence, "PLAYER 1");
+        player2 = new Player(PLAYER2_X, BOARDS_Y, P2_KEYS, pieceSequence, "PLAYER 2");
+    }
+    else if (mode == GameMode::HUMAN_VS_COMPUTER) {
+        player1 = new Player(PLAYER1_X, BOARDS_Y, P1_KEYS, pieceSequence, "HUMAN");
+        player2 = new ComputerPlayer(PLAYER2_X, BOARDS_Y, pieceSequence, p2Diff, "COMPUTER");
+    }
+    else {
+        player1 = new ComputerPlayer(PLAYER1_X, BOARDS_Y, pieceSequence, p1Diff, "COMPUTER 1");
+        player2 = new ComputerPlayer(PLAYER2_X, BOARDS_Y, pieceSequence, p2Diff, "COMPUTER 2");
+    }
+
+    pieceSequence.reset();
+    player1->init();
+    player2->init();
+
+    runCurrentMatch();
+}
+
+// Applies the active color mode, redraws both boards, and enters the game loop.
+void GameManager::runCurrentMatch() {
+    player1->setColorMode(isColorMode);
+    player2->setColorMode(isColorMode);
 
     clear_screen();
 
-    player1.drawFull();
-    player2.drawFull();
+    player1->drawFull();
+    player2->drawFull();
 
     gameLoop();
 }
 
 // Applies any updated color setting, redraws both boards, and continues the paused match.
 void GameManager::resumeGame() {
-    player1.setColorMode(isColorMode);
-    player2.setColorMode(isColorMode);
+    runCurrentMatch();
+}
 
-    clear_screen();
-
-    player1.drawFull();
-    player2.drawFull();
-
-    gameLoop();
+// Sends any earned garbage lines and returns true if the match ended on this step.
+bool GameManager::resolveTurnOutcome(int p1Cleared, int p2Cleared) {
+    applyGarbageExchange(p1Cleared, p2Cleared);
+    return handleGameOverIfNeeded();
 }
 
 // Determines the winner if one or both players topped out (breaking simultaneous ties by score).
 bool GameManager::handleGameOverIfNeeded() {
-    bool p1Lost = player1.isGameOver();
-    bool p2Lost = player2.isGameOver();
+    bool p1Lost = player1->isGameOver();
+    bool p2Lost = player2->isGameOver();
 
     if (!p1Lost && !p2Lost) {
         return false;
@@ -192,10 +295,10 @@ bool GameManager::handleGameOverIfNeeded() {
     }
     else {
         // Both players lost on the same step: higher score wins, equal score is a tie.
-        if (player1.getScore() > player2.getScore()) {
+        if (player1->getScore() > player2->getScore()) {
             winner = 1;
         }
-        else if (player2.getScore() > player1.getScore()) {
+        else if (player2->getScore() > player1->getScore()) {
             winner = 2;
         }
         else {
@@ -207,44 +310,40 @@ bool GameManager::handleGameOverIfNeeded() {
     return true;
 }
 
-// Runs the real-time match loop: drains pending keypresses each tick and applies periodic gravity.
+// Runs the real-time match loop: drains pending keypresses, steps AI, and applies periodic gravity.
 void GameManager::gameLoop() {
     int tickCounter = 0;
 
     while (true) {
-        // Process all buffered keyboard inputs so both players stay responsive.
+        // Process all buffered keyboard inputs so human players stay responsive.
         while (_kbhit()) {
             int rawKey = readKey();
             if (rawKey < 0) {
                 continue;
             }
-            char key = (char)rawKey;
+            char key = static_cast<char>(rawKey);
 
-            // ESC pauses the match and returns to the main menu.
-            if (key == 27) {
+            if (key == ESC_KEY){
                 isGamePaused = true;
                 return;
             }
 
             int p1Cleared = 0;
             int p2Cleared = 0;
-            if (!player1.handleKeyPress(key, &p1Cleared)) {
-                player2.handleKeyPress(key, &p2Cleared);
+            if (!player1->handleKeyPress(key, &p1Cleared)) {
+                player2->handleKeyPress(key, &p2Cleared);
             }
 
-            // Send garbage immediately when a hard drop clears 2 or more lines.
-            if (p1Cleared >= 2) {
-                int garbage = calculateGarbage(p1Cleared);
-                player2.receiveGarbageLines(garbage);
-            }
-            if (p2Cleared >= 2) {
-                int garbage = calculateGarbage(p2Cleared);
-                player1.receiveGarbageLines(garbage);
-            }
-
-            if (handleGameOverIfNeeded()) {
+            if (resolveTurnOutcome(p1Cleared, p2Cleared)) {
                 return;
             }
+        }
+
+        // Let any computer-controlled player perform one action step when ready.
+        int p1AiCleared = player1->performTickAction();
+        int p2AiCleared = player2->performTickAction();
+        if (resolveTurnOutcome(p1AiCleared, p2AiCleared)) {
+            return;
         }
 
         // Advance gravity once every TICKS_PER_STEP sleep intervals.
@@ -252,19 +351,10 @@ void GameManager::gameLoop() {
         if (tickCounter >= TICKS_PER_STEP) {
             tickCounter = 0;
 
-            int p1Cleared = player1.updateStep();
-            int p2Cleared = player2.updateStep();
+            int p1Cleared = player1->updateStep();
+            int p2Cleared = player2->updateStep();
 
-            if (p1Cleared >= 2) {
-                int garbage = calculateGarbage(p1Cleared);
-                player2.receiveGarbageLines(garbage);
-            }
-            if (p2Cleared >= 2) {
-                int garbage = calculateGarbage(p2Cleared);
-                player1.receiveGarbageLines(garbage);
-            }
-
-            if (handleGameOverIfNeeded()) {
+            if (resolveTurnOutcome(p1Cleared, p2Cleared)) {
                 return;
             }
         }
@@ -275,26 +365,41 @@ void GameManager::gameLoop() {
 
 // Displays the winner banner centered between both boards and waits for a keypress.
 void GameManager::showGameOverBanner(int winner) {
-    gotoxy(22, 11);
+    gotoxy(27, 11);
     std::cout << "**************************";
-    gotoxy(22, 12);
+    gotoxy(27, 12);
     if (winner == 1) {
-        std::cout << "*   PLAYER 1 WINS!       *";
+        if (player1->isComputer()) {
+            std::cout << (player2->isComputer() ? "*   COMPUTER 1 WINS!     *"
+                : "*    COMPUTER WINS!      *");
+        }
+        else {
+            std::cout << (player2->isComputer() ? "*     HUMAN WINS!        *"
+                : "*   PLAYER 1 WINS!       *");
+        }
     }
     else if (winner == 2) {
-        std::cout << "*   PLAYER 2 WINS!       *";
+        if (player2->isComputer()) {
+            std::cout << (player1->isComputer() ? "*   COMPUTER 2 WINS!     *"
+                : "*    COMPUTER WINS!      *");
+        }
+        else {
+            std::cout << "*   PLAYER 2 WINS!       *";
+        }
     }
     else {
         std::cout << "*      IT'S A TIE!       *";
     }
-    gotoxy(22, 13);
+    gotoxy(27, 13);
     std::cout << "**************************";
 
-    gotoxy(18, 23);
-    std::cout << "Press any key to return to menu...";
+    gotoxy(23, 23);
+    std::cout << "Press any key to return to menu..." << std::flush;
+
     Sleep(400);
-	while (_kbhit()) {
+    while (_kbhit()) {
         readKey();
     }
-	readKey();
+    readKey();
 }
+
