@@ -104,6 +104,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\Board.cpp" />
+    <ClCompile Include="..\ComputerPlayer.cpp" />
     <ClCompile Include="..\io_utils.cpp" />
     <ClCompile Include="..\PieceSequence.cpp" />
     <ClCompile Include="..\Player.cpp" />

@@ -16,7 +16,7 @@ public:
     void clear();
 
     // Returns true if piece shifted by (offsetX, offsetY) stays in bounds and does not overlap locked blocks.
-    bool isValidPosition(const Tetromino& piece, int offsetX = 0, int offsetY = 0);
+    bool isValidPosition(const Tetromino& piece, int offsetX = 0, int offsetY = 0) const;
 
     // Copies the piece's 4 blocks permanently into the grid.
     void lockPiece(const Tetromino& piece);
@@ -34,7 +34,7 @@ public:
     bool addGarbageLines(int count);
 
     // Safely reads a grid cell, returning -1 if (row, col) is out of bounds.
-    int getCell(int row, int col) {
+    int getCell(int row, int col) const {
         if (row < 0 || row >= BOARD_HEIGHT || col < 0 || col >= BOARD_WIDTH) {
             return -1; // Invalid position
         }
@@ -42,8 +42,8 @@ public:
     }
 
     // Draws the side walls and bottom frame around the board.
-    void drawBorders(int leftX, int topY);
+    void drawBorders(int leftX, int topY) const;
 
     // Redraws every cell inside the board at console position (leftX, topY).
-    void draw(int leftX, int topY, bool useColor = true);
+    void draw(int leftX, int topY, bool useColor = true) const;
 };

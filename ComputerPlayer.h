@@ -27,7 +27,7 @@ public:
     Difficulty getDifficulty() const { return difficulty; }
 
     // Scores a board state using height, completed lines, holes, and bumpiness (higher is better).
-    static double evaluateBoard(Board& simBoard, int linesCleared);
+    static double evaluateBoard(const Board& simBoard, int linesCleared);
 
 protected:
     void spawnNewPiece() override;

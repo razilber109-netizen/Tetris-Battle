@@ -27,7 +27,8 @@ Player::Player(int boardX, int boardY, PieceSequence& seq, const char* playerLab
     : board(), currentPiece(nullptr), gameOver(false),
     boardLeftX(boardX), boardTopY(boardY), score(0), linesClearedCount(0), colorMode(true),
     keys{}, sequence(seq), currentPieceIndex(0), nextPiece(nullptr),
-    label(playerLabel != nullptr ? playerLabel : "PLAYER") {}
+    label(playerLabel != nullptr ? playerLabel : "PLAYER"),
+    statusMessage(), statusColor(COLOR_DEFAULT), statusTicksLeft(0) {}
 
 // Stores board screen coordinates, normalized lowercase key bindings, and shared piece sequence.
 Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq,
@@ -50,6 +51,9 @@ void Player::init() {
     linesClearedCount = 0;
     gameOver = false;
     currentPieceIndex = 0;
+    statusMessage.clear();
+    statusColor = COLOR_DEFAULT;
+    statusTicksLeft = 0;
     board.clear();
 
     delete currentPiece;
@@ -229,9 +233,20 @@ void Player::handleDrillStep() {
         return;
     }
 
-    // Case 3: Occupied block directly below -> lock sideways control, destroy that block, and descend.
+    // Case 3: Occupied block directly below -> lock sideways control, flash impact, destroy block, and descend.
     currentPiece->startDrilling();
     currentPiece->erase(boardLeftX, boardTopY);
+
+    gotoxy(boardLeftX + x, boardTopY + y + 1);
+    if (colorMode) {
+        setTextColor(COLOR_O);
+    }
+    std::cout << 'X' << std::flush;
+    sleepMs(35);
+    if (colorMode) {
+        resetTextColor();
+    }
+
     board.clearCell(y + 1, x);
     currentPiece->move(0, 1);
     currentPiece->draw(boardLeftX, boardTopY, colorMode);
@@ -259,6 +274,21 @@ int Player::lockAndProcessLines() {
     if (currentPiece->clearsRowOnLock()) {
         int row = currentPiece->getPoint(0).getY();
         currentPiece->erase(boardLeftX, boardTopY);
+
+        // Flash a horizontal laser beam across the target row before clearing it.
+        gotoxy(boardLeftX, boardTopY + row);
+        if (colorMode) {
+            setTextColor(COLOR_LASER);
+        }
+        for (int c = 0; c < BOARD_WIDTH; ++c) {
+            std::cout << '=';
+        }
+        std::cout.flush();
+        sleepMs(80);
+        if (colorMode) {
+            resetTextColor();
+        }
+
         board.clearRow(row);
         linesClearedCount++;
         score += SCORE_SINGLE;
@@ -369,6 +399,63 @@ void Player::drawFull() {
 
     if (!gameOver && currentPiece != nullptr) {
         currentPiece->draw(boardLeftX, boardTopY, colorMode);
+    }
+
+    if (statusTicksLeft > 0) {
+        drawStatusAlert();
+    }
+}
+
+// Renders the active status alert padded/clipped to 16 characters below the side info panel.
+void Player::drawStatusAlert() const {
+    static constexpr std::size_t ALERT_WIDTH = 16;
+    int alertX = boardLeftX + PANEL_OFFSET_X;
+    int alertY = boardTopY + PANEL_HEIGHT + 1;
+
+    gotoxy(alertX, alertY);
+    if (colorMode) {
+        setTextColor(statusColor);
+    }
+
+    if (statusMessage.size() >= ALERT_WIDTH) {
+        std::cout << statusMessage.substr(0, ALERT_WIDTH);
+    }
+    else {
+        std::cout << statusMessage << std::string(ALERT_WIDTH - statusMessage.size(), ' ');
+    }
+
+    if (colorMode) {
+        resetTextColor();
+    }
+}
+
+// Stores and immediately draws a temporary status alert below the side info panel.
+void Player::showStatusAlert(const std::string& message, int color, int durationTicks) {
+    statusMessage = message;
+    statusColor = color;
+    statusTicksLeft = durationTicks;
+
+    if (statusTicksLeft > 0) {
+        drawStatusAlert();
+    }
+}
+
+// Decrements the active alert timer and clears the alert line when it reaches 0.
+void Player::tickStatusAlert() {
+    if (statusTicksLeft <= 0) {
+        return;
+    }
+
+    statusTicksLeft--;
+    if (statusTicksLeft == 0) {
+        statusMessage.clear();
+        statusColor = COLOR_DEFAULT;
+
+        gotoxy(boardLeftX + PANEL_OFFSET_X, boardTopY + PANEL_HEIGHT + 1);
+        if (colorMode) {
+            resetTextColor();
+        }
+        std::cout << "                ";
     }
 }
 

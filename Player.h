@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include "Board.h"
 #include "Tetromino.h"
 #include "GameConfig.h"
@@ -50,10 +51,17 @@ public:
     // Updates the score and cleared-line counters printed inside the side panel.
     void updateScoreDisplay();
 
+    // Displays a temporary status alert (e.g., garbage sent/received) below the side panel.
+    void showStatusAlert(const std::string& message, int color, int durationTicks = 30);
+
+    // Counts down the active status alert and clears it from screen when it expires.
+    void tickStatusAlert();
+
     void setColorMode(bool enabled) { colorMode = enabled; }
-    bool isGameOver() { return gameOver; }
-    int  getScore() { return score; }
-    int  getLinesCleared() { return linesClearedCount; }
+    bool isGameOver() const { return gameOver; }
+    int  getScore() const { return score; }
+    int  getLinesCleared() const { return linesClearedCount; }
+    const char* getLabel() const { return label; }
 
 protected:
     Board board;
@@ -86,6 +94,9 @@ private:
     size_t currentPieceIndex; // Current position inside the shared sequence.
     Tetromino* nextPiece = nullptr;
     const char* label;        // Title printed at the top of the player's side panel.
+    std::string statusMessage;
+    int statusColor = COLOR_DEFAULT;
+    int statusTicksLeft = 0;
 
     // Locks currentPiece onto the board, clears full lines, updates score, and spawns the next piece.
     int  lockAndProcessLines();
@@ -95,4 +106,7 @@ private:
 
     // Draws the bordered info panel frame, player title, and "NEXT:" header.
     void drawInfoPanel() const;
+
+    // Renders the current status alert padded to 16 chars below the side panel.
+    void drawStatusAlert() const;
 };

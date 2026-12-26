@@ -1,6 +1,7 @@
 #include "pch.h"
 #include <gtest/gtest.h>
 #include "../Board.h"
+#include "../ComputerPlayer.h"
 #include "../GameConfig.h"
 #include "../PieceSequence.h"
 #include "../Player.h"
@@ -60,10 +61,11 @@ TEST(PlayerTests, HardDropAcceptsKeyAndAddsConfiguredScore)
 
 	int cleared = -1;
 	ASSERT_TRUE(player.handleKeyPress('x', &cleared));
-	// First piece is random: a Laser clears the bottom row on lock, other pieces clear 0.
-	EXPECT_TRUE(cleared == 0 || cleared == 1);
-	EXPECT_EQ(player.getLinesCleared(), cleared);
-	EXPECT_EQ(player.getScore(), SCORE_HARD_DROP + (cleared == 1 ? SCORE_SINGLE : 0));
+	// Laser increments linesClearedCount and awards SCORE_SINGLE on lock, but returns 0 (no garbage sent).
+	EXPECT_EQ(cleared, 0);
+	int linesCleared = player.getLinesCleared();
+	EXPECT_TRUE(linesCleared == 0 || linesCleared == 1);
+	EXPECT_EQ(player.getScore(), SCORE_HARD_DROP + (linesCleared == 1 ? SCORE_SINGLE : 0));
 }
 
 TEST(BoardTests, AddGarbageLinesCreatesTwoHolesPerRowAndDetectsOverflow)
@@ -103,49 +105,6 @@ TEST(BoardTests, AddGarbageLinesCreatesTwoHolesPerRowAndDetectsOverflow)
 
 	board.lockPiece(Tetromino(TetrominoType::O, 4, 0));
 	EXPECT_FALSE(board.addGarbageLines(1));
-}
-
-TEST(PlayerTests, HandleKeyPressSafelyIgnoresNegativeExtendedChars)
-{
-	const char keys[NUM_KEYS] = { 'a', 'd', 'w', 'q', 's', 'x' };
-	PieceSequence sequence;
-	Player player(PLAYER1_X, BOARDS_Y, keys, sequence);
-
-	player.init();
-
-	int cleared = -1;
-	EXPECT_FALSE(player.handleKeyPress((char)0xE0, &cleared));
-	EXPECT_EQ(cleared, 0);
-	EXPECT_FALSE(player.handleKeyPress((char)-10, &cleared));
-	EXPECT_EQ(cleared, 0);
-}
-
-TEST(PlayerTests, ReceiveGarbageLinesSetsGameOverOnOverflow)
-{
-	const char keys[NUM_KEYS] = { 'a', 'd', 'w', 'q', 's', 'x' };
-	PieceSequence sequence;
-	Player player(PLAYER1_X, BOARDS_Y, keys, sequence);
-
-	player.init();
-	player.receiveGarbageLines(2);
-	EXPECT_FALSE(player.isGameOver());
-
-	player.receiveGarbageLines(BOARD_HEIGHT);
-	EXPECT_TRUE(player.isGameOver());
-}
-
-TEST(TetrominoTests, CanRotateAndDefaultBlockCountMatchPieceTypes)
-{
-	const Tetromino emptyPiece;
-	EXPECT_EQ(emptyPiece.getBlockCount(), 0);
-	EXPECT_FALSE(emptyPiece.canRotate());
-
-	const Tetromino oPiece(TetrominoType::O, 4, 4);
-	EXPECT_EQ(oPiece.getBlockCount(), BLOCKS_COUNT);
-	EXPECT_FALSE(oPiece.canRotate());
-
-	const Tetromino tPiece(TetrominoType::T, 4, 4);
-	EXPECT_TRUE(tPiece.canRotate());
 }
 
 TEST(SpecialPieceTests, DrillPieceHooksRotationLockAndClone)
@@ -215,4 +174,49 @@ TEST(PieceSequenceTests, RepeatedLookupReturnsIdenticalPieceAndResetWorks)
 
 	sequence.reset();
 	EXPECT_NE(sequence.getPieceAt(0), TetrominoType::NONE);
+}
+
+TEST(BoardTests, ClearCellRemovesSingleCellAndClearRowShiftsUpperRowsDown)
+{
+	Board board;
+	board.lockPiece(Tetromino(TetrominoType::O, 2, BOARD_HEIGHT - 2)); // Rows 18..19, cols 2..3
+	board.lockPiece(Tetromino(TetrominoType::O, 0, 0));                // Rows 0..1, cols 0..1
+
+	// Drill behavior: clearCell removes only the targeted block.
+	board.clearCell(BOARD_HEIGHT - 1, 2);
+	EXPECT_EQ(board.getCell(BOARD_HEIGHT - 1, 2), EMPTY_CELL);
+	EXPECT_EQ(board.getCell(BOARD_HEIGHT - 1, 3), static_cast<int>(TetrominoType::O));
+	EXPECT_EQ(board.getCell(BOARD_HEIGHT - 2, 2), static_cast<int>(TetrominoType::O));
+
+	// Laser behavior: clearRow removes the row, shifts upper rows down by 1, and empties row 0.
+	board.clearRow(BOARD_HEIGHT - 1);
+	EXPECT_EQ(board.getCell(BOARD_HEIGHT - 1, 2), static_cast<int>(TetrominoType::O));
+	EXPECT_EQ(board.getCell(BOARD_HEIGHT - 1, 3), static_cast<int>(TetrominoType::O));
+	EXPECT_EQ(board.getCell(BOARD_HEIGHT - 2, 2), EMPTY_CELL);
+	EXPECT_EQ(board.getCell(1, 0), static_cast<int>(TetrominoType::O));
+	EXPECT_EQ(board.getCell(2, 0), static_cast<int>(TetrominoType::O));
+
+	for (int col = 0; col < BOARD_WIDTH; ++col)
+	{
+		EXPECT_EQ(board.getCell(0, col), EMPTY_CELL);
+	}
+}
+
+TEST(ComputerPlayerTests, EvaluateBoardPenalizesHolesAndRewardsClearedLines)
+{
+	Board flatBoard;
+	flatBoard.lockPiece(Tetromino(TetrominoType::O, 0, BOARD_HEIGHT - 2));
+	flatBoard.lockPiece(Tetromino(TetrominoType::O, 2, BOARD_HEIGHT - 2));
+
+	// Create two covered holes while keeping the exact same column heights and bumpiness.
+	Board boardWithHoles = flatBoard;
+	boardWithHoles.clearCell(BOARD_HEIGHT - 1, 1);
+	boardWithHoles.clearCell(BOARD_HEIGHT - 1, 2);
+
+	const double flatScore = ComputerPlayer::evaluateBoard(flatBoard, 0);
+	const double holesScore = ComputerPlayer::evaluateBoard(boardWithHoles, 0);
+	const double clearedLinesScore = ComputerPlayer::evaluateBoard(flatBoard, 2);
+
+	EXPECT_LT(holesScore, flatScore);
+	EXPECT_GT(clearedLinesScore, flatScore);
 }

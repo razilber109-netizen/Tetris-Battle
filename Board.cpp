@@ -14,7 +14,7 @@ void Board::clear() {
 }
 
 // Validates that every block of the piece (plus optional offset) is inside the board and unoccupied.
-bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) {
+bool Board::isValidPosition(const Tetromino& piece, int offsetX, int offsetY) const {
     for (int i = 0; i < piece.getBlockCount(); ++i) {
         const Point& p = piece.getPoint(i);
         int boardX = p.getX() + offsetX;
@@ -153,7 +153,7 @@ bool Board::addGarbageLines(int count) {
 }
 
 // Draws the left/right vertical walls ('|') and bottom horizontal border ('-').
-void Board::drawBorders(int leftX, int topY) {
+void Board::drawBorders(int leftX, int topY) const {
     for (int r = 0; r < BOARD_HEIGHT; ++r) {
         gotoxy(leftX - 1, topY + r);
         std::cout << '|';
@@ -169,7 +169,7 @@ void Board::drawBorders(int leftX, int topY) {
 }
 
 // Renders all grid cells: spaces for empty, '%' for garbage, and '#' for locked Tetromino blocks.
-void Board::draw(int leftX, int topY, bool useColor) {
+void Board::draw(int leftX, int topY, bool useColor) const {
     int lastColor = -1; // Tracks active color to avoid redundant console calls.
 
     for (int r = 0; r < BOARD_HEIGHT; ++r) {

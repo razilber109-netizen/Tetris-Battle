@@ -14,3 +14,6 @@ void setTextColor(int color);
 
 // Restores the console text color to the default gray.
 void resetTextColor();
+
+// Pauses execution for the specified duration in milliseconds.
+void sleepMs(int ms);

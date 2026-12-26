@@ -42,3 +42,10 @@ void setTextColor(int color) {
 void resetTextColor() {
     setTextColor(COLOR_DEFAULT);
 }
+
+// Sleeps for the specified duration in milliseconds.
+void sleepMs(int ms) {
+    if (ms > 0) {
+        Sleep(static_cast<DWORD>(ms));
+    }
+}

@@ -1,6 +1,7 @@
 #include "GameManager.h"
 #include "io_utils.h"
 #include <iostream>
+#include <string>
 #include <conio.h>   
 #include <windows.h>                                                  
 
@@ -40,7 +41,7 @@ void GameManager::clearPlayers() {
     player2 = nullptr;
 }
 // Returns how many garbage lines to send to the opponent based on lines cleared simultaneously.
-int GameManager::calculateGarbage(int linesCleared) {
+int GameManager::calculateGarbage(int linesCleared) const {
     switch (linesCleared) {
     case 2: return GARBAGE_DOUBLE;
     case 3: return GARBAGE_TRIPLE;
@@ -54,11 +55,15 @@ int GameManager::calculateGarbage(int linesCleared) {
 void GameManager::applyGarbageExchange(int p1Cleared, int p2Cleared) {
     int p1Garbage = calculateGarbage(p1Cleared);
     if (p1Garbage > 0) {
+        player1->showStatusAlert("SENT +" + std::to_string(p1Garbage) + " GARB!", COLOR_S);
+        player2->showStatusAlert("+" + std::to_string(p1Garbage) + " GARBAGE IN!", COLOR_Z);
         player2->receiveGarbageLines(p1Garbage);
     }
 
     int p2Garbage = calculateGarbage(p2Cleared);
     if (p2Garbage > 0) {
+        player2->showStatusAlert("SENT +" + std::to_string(p2Garbage) + " GARB!", COLOR_S);
+        player1->showStatusAlert("+" + std::to_string(p2Garbage) + " GARBAGE IN!", COLOR_Z);
         player1->receiveGarbageLines(p2Garbage);
     }
 }
@@ -112,7 +117,7 @@ void GameManager::run() {
 }
 
 // Renders the main menu options (showing Continue only when a match is paused).
-void GameManager::showMenu() {
+void GameManager::showMenu() const {
     gotoxy(22, 5);
     std::cout << "=============================";
     gotoxy(22, 6);
@@ -149,7 +154,7 @@ void GameManager::showMenu() {
 }
 
 // Displays the controls for both players, special blocks, and waits for any key to return to the menu.
-void GameManager::showInstructions() {
+void GameManager::showInstructions() const {
     clear_screen();
     gotoxy(10, 2);
     std::cout << "--- GAME INSTRUCTIONS & KEYS ---";
@@ -359,37 +364,37 @@ void GameManager::gameLoop() {
             }
         }
 
+        player1->tickStatusAlert();
+        player2->tickStatusAlert();
+
         Sleep(SLEEP_MS);
     }
 }
 
 // Displays the winner banner centered between both boards and waits for a keypress.
-void GameManager::showGameOverBanner(int winner) {
+void GameManager::showGameOverBanner(int winner) const {
+    static constexpr int BANNER_INNER_WIDTH = 24;
+
+    std::string message;
+    if (winner == 1) {
+        message = std::string(player1->getLabel()) + " WINS!";
+    }
+    else if (winner == 2) {
+        message = std::string(player2->getLabel()) + " WINS!";
+    }
+    else {
+        message = "IT'S A TIE!";
+    }
+
+    int textLen = static_cast<int>(message.size());
+    int totalPadding = (textLen < BANNER_INNER_WIDTH) ? (BANNER_INNER_WIDTH - textLen) : 0;
+    int leftPad = totalPadding / 2;
+    int rightPad = totalPadding - leftPad;
+
     gotoxy(27, 11);
     std::cout << "**************************";
     gotoxy(27, 12);
-    if (winner == 1) {
-        if (player1->isComputer()) {
-            std::cout << (player2->isComputer() ? "*   COMPUTER 1 WINS!     *"
-                : "*    COMPUTER WINS!      *");
-        }
-        else {
-            std::cout << (player2->isComputer() ? "*     HUMAN WINS!        *"
-                : "*   PLAYER 1 WINS!       *");
-        }
-    }
-    else if (winner == 2) {
-        if (player2->isComputer()) {
-            std::cout << (player1->isComputer() ? "*   COMPUTER 2 WINS!     *"
-                : "*    COMPUTER WINS!      *");
-        }
-        else {
-            std::cout << "*   PLAYER 2 WINS!       *";
-        }
-    }
-    else {
-        std::cout << "*      IT'S A TIE!       *";
-    }
+    std::cout << '*' << std::string(leftPad, ' ') << message << std::string(rightPad, ' ') << '*';
     gotoxy(27, 13);
     std::cout << "**************************";
 

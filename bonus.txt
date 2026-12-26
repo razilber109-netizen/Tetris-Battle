@@ -1,25 +1,21 @@
 Bonus
 =====
 
-Game-over screen improvement
-----------------------------
+1. Laser Beam & Drill Impact Visual Effects
+-------------------------------------------
 
-An improvement was added to the game-over screen in GameManager.cpp.
-After the game ends, the screen displays the winner and remains visible for up to five seconds before returning to the main menu.
+- When a Laser piece lands in Player::lockAndProcessLines(), a horizontal laser beam ('=' across the full board width in COLOR_LASER) briefly flashes across the cleared row via sleepMs(80) before the row is removed and the board shifts down.
+- When a Drill piece breaks a locked block in Player::handleDrillStep(), a bright yellow 'X' impact flash (COLOR_O) is displayed briefly via sleepMs(35) on the destroyed cell before the drill descends.
+- Both effects use the sleepMs() wrapper in io_utils so Player stays decoupled from <windows.h>.
 
-The waiting logic uses a while loop and a short Sleep(50) delay. During the wait, _kbhit() checks whether the user pressed a key. If a key is detected, another while loop reads and clears all keys from the input buffer, and the game returns immediately to the main menu. If no key is pressed, the game returns automatically after five seconds.
+2. Live Garbage Attack & Incoming Status Alerts
+-----------------------------------------------
 
-This gives the players enough time to see who won while still allowing them to continue quickly by pressing a key.
+- Each player displays a live status alert line directly below their side info panel (within 80x25 console bounds).
+- When a player clears 2, 3, or 4 lines and sends garbage to the opponent in GameManager::applyGarbageExchange(), the attacker sees "SENT +N GARB!" (green) and the defender sees "+N GARBAGE IN!" (red).
+- Alerts automatically count down via Player::tickStatusAlert() in the game loop, clear cleanly when expired, and are preserved if the game is paused and resumed.
 
-Additional tests
-----------------
+3. Game-Over Banner Buffer Protection
+-------------------------------------
 
-Gemini suggested adding three additional tests to improve the coverage of the project. After reviewing and checking these tests, we decided to keep them in the project.
-
-The additional tests cover:
-
-1. Safe handling of negative and extended keyboard input.
-2. Creation of garbage lines with two empty cells per row and detection of board overflow.
-3. Setting the player's game-over state when receiving garbage lines causes an overflow.
-
-These tests were kept because they cover important game behavior that was not covered by the original tests. All tests passed after they were added.
+- In GameManager::showGameOverBanner(), after displaying the winner banner, the game waits briefly (Sleep(400)), flushes any buffered keypresses from the input queue, and then waits for a fresh keypress before returning to the main menu, preventing rapid end-of-match keypresses from accidentally skipping the winner screen.

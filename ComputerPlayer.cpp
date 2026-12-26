@@ -45,7 +45,7 @@ void ComputerPlayer::spawnNewPiece() {
 }
 
 // Evaluates a board state using aggregate height, cleared lines, holes, and bumpiness.
-double ComputerPlayer::evaluateBoard(Board& simBoard, int linesCleared) {
+double ComputerPlayer::evaluateBoard(const Board& simBoard, int linesCleared) {
     int heights[BOARD_WIDTH] = {};
     int aggregateHeight = 0;
     int holes = 0;
