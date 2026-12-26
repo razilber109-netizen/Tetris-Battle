@@ -5,7 +5,7 @@ Bonus
 -------------------------------------------
 
 - When a Laser piece lands in Player::lockAndProcessLines(), a horizontal laser beam ('=' across the full board width in COLOR_LASER) briefly flashes across the cleared row via sleepMs(80) before the row is removed and the board shifts down.
-- When a Drill piece breaks a locked block in Player::handleDrillStep(), a bright yellow 'X' impact flash (COLOR_O) is displayed briefly via sleepMs(35) on the destroyed cell before the drill descends.
+- When a Drill piece breaks a locked block in Player::handleDrillStep(), a bright yellow 'X' impact flash (COLOR_O) is displayed via sleepMs(120) on the destroyed cell before the drill descends, making the effect easier to perceive.
 - Both effects use the sleepMs() wrapper in io_utils so Player stays decoupled from <windows.h>.
 
 2. Live Garbage Attack & Incoming Status Alerts

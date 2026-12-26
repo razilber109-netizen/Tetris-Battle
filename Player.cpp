@@ -242,7 +242,7 @@ void Player::handleDrillStep() {
         setTextColor(COLOR_O);
     }
     std::cout << 'X' << std::flush;
-    sleepMs(35);
+    sleepMs(120);
     if (colorMode) {
         resetTextColor();
     }
