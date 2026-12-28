@@ -23,6 +23,11 @@ constexpr int BLOCKS_COUNT = 4;
 // Returns the Windows console color code assigned to a given piece type.
 int getColorForType(TetrominoType type);
 
+class Tetromino;
+
+// Creates the matching polymorphic piece for the given type.
+Tetromino* createTetromino(TetrominoType type, int startX, int startY);
+
 // Represents a (maximum) 4-block falling Tetris piece in board-local coordinates.
 class Tetromino {
 private:

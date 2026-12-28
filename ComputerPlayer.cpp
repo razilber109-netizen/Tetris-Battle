@@ -1,37 +1,44 @@
 #include "ComputerPlayer.h"
+#include <algorithm>
 #include <cstdlib>
 #include <cmath>
+#include <limits>
+#include <memory>
+#include <queue>
 
 // Standard Tetris heuristic weights (higher total score = better board state).
 static constexpr double WEIGHT_HEIGHT = -0.51;
 static constexpr double WEIGHT_LINES = 0.76;
 static constexpr double WEIGHT_HOLES = -0.36;
 static constexpr double WEIGHT_BUMPINESS = -0.18;
+static constexpr double LOOKAHEAD_WEIGHT = 0.75;
+static constexpr double NO_PLACEMENT_SCORE = -100000.0;
 
-// Average frequency of intentional suboptimal moves for non-BEST difficulties.
-static constexpr int GOOD_MISTAKE_ONE_IN = 35;
-static constexpr int NOVICE_MISTAKE_ONE_IN = 8;
+// Average frequency of choosing the second-best placement for non-BEST difficulties.
+static constexpr int GOOD_MISTAKE_ONE_IN = 10;
+static constexpr int NOVICE_MISTAKE_ONE_IN = 6;
 
 // Number of game ticks (SLEEP_MS intervals) between consecutive AI actions.
 static constexpr int AI_ACTION_TICKS = 2;
-
-// Maximum candidate placements stored (up to 4 rotations x BOARD_WIDTH columns).
-static constexpr int MAX_CANDIDATES = 4 * BOARD_WIDTH;
 
 ComputerPlayer::ComputerPlayer(int boardX, int boardY, PieceSequence& seq,
     Difficulty diff, const char* playerLabel)
     : Player(boardX, boardY, seq, playerLabel),
     difficulty(diff),
     hasPlannedMove(false),
-    targetRotations(0),
-    targetX(0),
-    rotationsDone(0),
-    actionTickCounter(0) {}
+    actionTickCounter(0),
+    plannedActions(),
+    nextPlannedAction(0),
+    plannedGravityPhase(0),
+    plannedTicksPerStep(0) {}
 
 void ComputerPlayer::resetMovePlan() {
     hasPlannedMove = false;
-    rotationsDone = 0;
     actionTickCounter = 0;
+    plannedActions.clear();
+    nextPlannedAction = 0;
+    plannedGravityPhase = 0;
+    plannedTicksPerStep = 0;
 }
 
 void ComputerPlayer::init() {
@@ -77,12 +84,13 @@ double ComputerPlayer::evaluateBoard(const Board& simBoard, int linesCleared) {
         + WEIGHT_BUMPINESS * bumpiness;
 }
 
-// Drops a copy of rotatedPiece on a temporary copy of the board and scores the outcome.
-double ComputerPlayer::simulateAndScore(const Tetromino& rotatedPiece) {
-    Board simBoard = board;
+// Simulates a drop on a board copy and returns the resulting board's heuristic score.
+double ComputerPlayer::simulateAndScore(const Board& sourceBoard,
+    const Tetromino& rotatedPiece, Board& resultingBoard) const {
+    resultingBoard = sourceBoard;
     Tetromino* dropPiece = rotatedPiece.clone();
 
-    while (simBoard.isValidPosition(*dropPiece, 0, 1)) {
+    while (resultingBoard.isValidPosition(*dropPiece, 0, 1)) {
         dropPiece->move(0, 1);
     }
 
@@ -93,106 +101,305 @@ double ComputerPlayer::simulateAndScore(const Tetromino& rotatedPiece) {
         int x = dropPiece->getPoint(0).getX();
         int y = dropPiece->getPoint(0).getY();
         for (int r = y + 1; r < BOARD_HEIGHT; ++r) {
-            simBoard.clearCell(r, x);
+            resultingBoard.clearCell(r, x);
         }
     }
     else if (dropPiece->clearsRowOnLock()) {
         // Laser clears its landing row and shifts rows above downward.
         int y = dropPiece->getPoint(0).getY();
-        simBoard.clearRow(y);
+        resultingBoard.clearRow(y);
         linesCleared = 1;
     }
     else {
-        simBoard.lockPiece(*dropPiece);
-        linesCleared = simBoard.clearFullLines();
+        resultingBoard.lockPiece(*dropPiece);
+        linesCleared = resultingBoard.clearFullLines();
     }
 
     delete dropPiece;
-    return evaluateBoard(simBoard, linesCleared);
+    return evaluateBoard(resultingBoard, linesCleared);
 }
 
-// Enumerates reachable (rotation, column) placements and picks the move for this difficulty.
-void ComputerPlayer::chooseMove() {
-    CandidateMove candidates[MAX_CANDIDATES];
-    int count = 0;
-    int bestIndex = 0;
+// Scores the best landing for one upcoming piece; impossible spawns indicate an immediate loss.
+double ComputerPlayer::bestPlacementScore(const Board& sourceBoard, TetrominoType pieceType) const {
+    Tetromino* piece = createTetromino(pieceType, SPAWN_X, SPAWN_Y);
 
-    bool isSpecial = currentPiece->canDrill() || currentPiece->clearsRowOnLock();
-    int maxRotations = currentPiece->canRotate() ? 4 : 1;
+    if (!sourceBoard.isValidPosition(*piece, 0, 0)) {
+        delete piece;
+        return NO_PLACEMENT_SCORE;
+    }
 
-    Tetromino* rotBase = currentPiece->clone();
+    double bestScore = NO_PLACEMENT_SCORE;
+    const int maxRotations = piece->canRotate() ? 4 : 1;
 
-    for (int r = 0; r < maxRotations; ++r) {
-        if (r > 0) {
-            rotBase->rotateClockwise();
-            // Stop testing further rotations if this rotation collides at the current position.
-            if (!board.isValidPosition(*rotBase, 0, 0)) {
+    for (int rotation = 0; rotation < maxRotations; ++rotation) {
+        if (rotation > 0) {
+            piece->rotateClockwise();
+            if (!sourceBoard.isValidPosition(*piece, 0, 0)) {
                 break;
             }
         }
+        if (!sourceBoard.isValidPosition(*piece, 0, 0)) {
+            continue;
+        }
 
-        // Slide a working copy as far left as possible, then sweep right across every valid column.
-        Tetromino* candidate = rotBase->clone();
-        while (board.isValidPosition(*candidate, -1, 0)) {
+        Tetromino* candidate = piece->clone();
+        while (sourceBoard.isValidPosition(*candidate, -1, 0)) {
             candidate->move(-1, 0);
         }
 
-        while (board.isValidPosition(*candidate, 0, 0)) {
-            if (count < MAX_CANDIDATES) {
-                double moveScore = simulateAndScore(*candidate);
-                candidates[count] = { r, candidate->getPoint(0).getX(), moveScore };
-                if (count == 0 || moveScore > candidates[bestIndex].score) {
-                    bestIndex = count;
-                }
-                count++;
+        while (sourceBoard.isValidPosition(*candidate, 0, 0)) {
+            Board resultingBoard;
+            const double score = simulateAndScore(sourceBoard, *candidate, resultingBoard);
+            if (score > bestScore) {
+                bestScore = score;
             }
 
-            if (!board.isValidPosition(*candidate, 1, 0)) {
+            if (!sourceBoard.isValidPosition(*candidate, 1, 0)) {
                 break;
             }
             candidate->move(1, 0);
         }
-
         delete candidate;
     }
 
-    delete rotBase;
+    delete piece;
+    return bestScore;
+}
 
-    // Fallback if no candidate could be recorded.
-    if (count == 0) {
-        targetRotations = 0;
-        targetX = currentPiece->getPoint(0).getX();
+// Searches placements reachable through legal actions while simulating the actual gravity cadence.
+void ComputerPlayer::chooseMove(int gravityTickCounter, int ticksPerStep) {
+    std::vector<CandidateMove> candidates;
+    plannedTicksPerStep = ticksPerStep;
+    plannedGravityPhase = gravityTickCounter % ticksPerStep;
+    int bestIndex = 0;
+    int secondBestIndex = -1;
+
+    auto scoreBoard = [this](const Board& resultingBoard, double currentScore) {
+        if (difficulty == Difficulty::NOVICE) {
+            return currentScore;
+        }
+
+        const double nextScore = bestPlacementScore(resultingBoard, getNextPieceType());
+        if (nextScore == NO_PLACEMENT_SCORE) {
+            return NO_PLACEMENT_SCORE;
+        }
+
+        const double lookaheadWeight = difficulty == Difficulty::BEST
+            ? LOOKAHEAD_WEIGHT
+            : LOOKAHEAD_WEIGHT * 0.35;
+        return currentScore + lookaheadWeight * nextScore;
+    };
+
+    {
+        struct SearchNode {
+            std::unique_ptr<Tetromino> piece;
+            int orientation;
+            int gravityPhase;
+            int lastHorizontalDirection;
+            int pathCost;
+            std::vector<PlannedAction> actions;
+        };
+        struct PendingNode {
+            int cost;
+            std::size_t nodeIndex;
+            bool operator<(const PendingNode& other) const { return cost > other.cost; }
+        };
+
+        static constexpr int ACTION_COST = 10;
+        static constexpr int DIRECTION_CHANGE_PENALTY = 20;
+        const int rotationCount = currentPiece->canRotate() ? 4 : 1;
+        ticksPerStep = (ticksPerStep > 0 && ticksPerStep <= TICKS_PER_STEP)
+            ? ticksPerStep : TICKS_PER_STEP;
+        gravityTickCounter %= ticksPerStep;
+
+        int bestCosts[BOARD_WIDTH][BOARD_HEIGHT][4][TICKS_PER_STEP][3];
+        for (int x = 0; x < BOARD_WIDTH; ++x) {
+            for (int y = 0; y < BOARD_HEIGHT; ++y) {
+                for (int orientation = 0; orientation < 4; ++orientation) {
+                    for (int phase = 0; phase < TICKS_PER_STEP; ++phase) {
+                        for (int direction = 0; direction < 3; ++direction) {
+                            bestCosts[x][y][orientation][phase][direction] =
+                                std::numeric_limits<int>::max();
+                        }
+                    }
+                }
+            }
+        }
+
+        std::vector<SearchNode> nodes;
+        std::priority_queue<PendingNode> pending;
+        const int startX = currentPiece->getPoint(0).getX();
+        const int startY = currentPiece->getPoint(0).getY();
+        bestCosts[startX][startY][0][gravityTickCounter][0] = 0;
+        nodes.push_back({ std::unique_ptr<Tetromino>(currentPiece->clone()), 0,
+            gravityTickCounter, 0, 0, {} });
+        pending.push({ 0, 0 });
+
+        const PlannedAction possibleActions[] = {
+            PlannedAction::LEFT, PlannedAction::RIGHT,
+            PlannedAction::ROTATE_CW, PlannedAction::WAIT
+        };
+
+        while (!pending.empty()) {
+            const PendingNode pendingNode = pending.top();
+            pending.pop();
+            const SearchNode& node = nodes[pendingNode.nodeIndex];
+            const int nodeX = node.piece->getPoint(0).getX();
+            const int nodeY = node.piece->getPoint(0).getY();
+            if (pendingNode.cost != bestCosts[nodeX][nodeY][node.orientation]
+                [node.gravityPhase][node.lastHorizontalDirection]) {
+                continue;
+            }
+
+            std::unique_ptr<Tetromino> nodePiece(node.piece->clone());
+            const int nodeOrientation = node.orientation;
+            const int nodeGravityPhase = node.gravityPhase;
+            const int nodeLastHorizontalDirection = node.lastHorizontalDirection;
+            const int nodePathCost = node.pathCost;
+            const std::vector<PlannedAction> nodeActions = node.actions;
+
+            for (const PlannedAction action : possibleActions) {
+                if (action == PlannedAction::ROTATE_CW && !nodePiece->canRotate()) {
+                    continue;
+                }
+
+                std::unique_ptr<Tetromino> nextPiece(nodePiece->clone());
+                int nextOrientation = nodeOrientation;
+                int nextLastHorizontalDirection = nodeLastHorizontalDirection;
+                int nextPathCost = nodePathCost + ACTION_COST;
+                bool actionValid = true;
+                if (action == PlannedAction::LEFT) {
+                    actionValid = board.isValidPosition(*nextPiece, -1, 0);
+                    if (actionValid) {
+                        nextPiece->move(-1, 0);
+                        if (nodeLastHorizontalDirection == 2) {
+                            nextPathCost += DIRECTION_CHANGE_PENALTY;
+                        }
+                        nextLastHorizontalDirection = 1;
+                    }
+                }
+                else if (action == PlannedAction::RIGHT) {
+                    actionValid = board.isValidPosition(*nextPiece, 1, 0);
+                    if (actionValid) {
+                        nextPiece->move(1, 0);
+                        if (nodeLastHorizontalDirection == 1) {
+                            nextPathCost += DIRECTION_CHANGE_PENALTY;
+                        }
+                        nextLastHorizontalDirection = 2;
+                    }
+                }
+                else if (action == PlannedAction::ROTATE_CW) {
+                    nextPiece->rotateClockwise();
+                    actionValid = board.isValidPosition(*nextPiece, 0, 0);
+                    if (actionValid) nextOrientation = (nextOrientation + 1) % rotationCount;
+                }
+                if (!actionValid) {
+                    continue;
+                }
+
+                std::vector<PlannedAction> nextActions = nodeActions;
+                nextActions.push_back(action);
+                int nextGravityPhase = nodeGravityPhase;
+                bool landed = false;
+
+                for (int loop = 0; loop < AI_ACTION_TICKS; ++loop) {
+                    nextGravityPhase++;
+                    if (nextGravityPhase >= ticksPerStep) {
+                        nextGravityPhase = 0;
+                        if (board.isValidPosition(*nextPiece, 0, 1)) {
+                            nextPiece->move(0, 1);
+                            if (nextPiece->canDrill()
+                                && nextPiece->getPoint(0).getY() == BOARD_HEIGHT - 1) {
+                                landed = true;
+                                break;
+                            }
+                        }
+                        else {
+                            landed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (landed) {
+                    const int landingX = nextPiece->getPoint(0).getX();
+                    const int landingY = nextPiece->getPoint(0).getY();
+                    auto existing = std::find_if(candidates.begin(), candidates.end(),
+                        [nextOrientation, landingX, landingY](const CandidateMove& candidate) {
+                            return candidate.rotations == nextOrientation
+                                && candidate.targetX == landingX && candidate.targetY == landingY;
+                        });
+                    if (existing == candidates.end()) {
+                        Board resultingBoard;
+                        const double immediateScore = simulateAndScore(board, *nextPiece, resultingBoard);
+                        candidates.push_back({ nextOrientation, landingX, landingY,
+                            scoreBoard(resultingBoard, immediateScore), nextPathCost,
+                            std::move(nextActions) });
+                    }
+                    else if (nextPathCost < existing->pathCost) {
+                        existing->pathCost = nextPathCost;
+                        existing->actions = std::move(nextActions);
+                    }
+                    continue;
+                }
+
+                const int x = nextPiece->getPoint(0).getX();
+                const int y = nextPiece->getPoint(0).getY();
+                int& bestCost = bestCosts[x][y][nextOrientation][nextGravityPhase]
+                    [nextLastHorizontalDirection];
+                if (nextPathCost >= bestCost) {
+                    continue;
+                }
+                bestCost = nextPathCost;
+                nodes.push_back({ std::move(nextPiece), nextOrientation, nextGravityPhase,
+                    nextLastHorizontalDirection, nextPathCost, std::move(nextActions) });
+                pending.push({ nextPathCost, nodes.size() - 1 });
+            }
+        }
+    }
+
+    for (std::size_t i = 0; i < candidates.size(); ++i) {
+        if (i == 0 || candidates[i].score > candidates[bestIndex].score
+            || (candidates[i].score == candidates[bestIndex].score
+                && candidates[i].pathCost < candidates[bestIndex].pathCost)) {
+            secondBestIndex = i == 0 ? -1 : bestIndex;
+            bestIndex = static_cast<int>(i);
+        }
+        else if (secondBestIndex < 0 || candidates[i].score > candidates[secondBestIndex].score
+            || (candidates[i].score == candidates[secondBestIndex].score
+                && candidates[i].pathCost < candidates[secondBestIndex].pathCost)) {
+            secondBestIndex = static_cast<int>(i);
+        }
+    }
+
+    if (candidates.empty()) {
+        plannedActions.clear();
+        nextPlannedAction = 0;
         return;
     }
 
     int chosenIndex = bestIndex;
-
-    if (difficulty == Difficulty::NOVICE && isSpecial) {
-        chosenIndex = std::rand() % count;
+    if (difficulty == Difficulty::GOOD && secondBestIndex >= 0
+        && std::rand() % GOOD_MISTAKE_ONE_IN == 0) {
+        chosenIndex = secondBestIndex;
     }
-    else {
-        int mistakeOneIn = 0;
-        if (difficulty == Difficulty::NOVICE) {
-            mistakeOneIn = NOVICE_MISTAKE_ONE_IN;
-        }
-        else if (difficulty == Difficulty::GOOD) {
-            mistakeOneIn = GOOD_MISTAKE_ONE_IN;
-        }
-
-        if (mistakeOneIn > 0 && count > 1 && (std::rand() % mistakeOneIn == 0)) {
-            int randIdx = std::rand() % count;
-            chosenIndex = (randIdx == bestIndex) ? (randIdx + 1) % count : randIdx;
-        }
+    else if (difficulty == Difficulty::NOVICE && secondBestIndex >= 0
+        && std::rand() % NOVICE_MISTAKE_ONE_IN == 0) {
+        chosenIndex = secondBestIndex;
     }
 
-    targetRotations = candidates[chosenIndex].rotations;
-    targetX = candidates[chosenIndex].targetX;
+    plannedActions = std::move(candidates[chosenIndex].actions);
+    nextPlannedAction = 0;
 } 
 
-// Executes one AI step every AI_ACTION_TICKS ticks: rotate, shift toward targetX, then hard drop.
-int ComputerPlayer::performTickAction() {
+// Executes the next planned action without recalculating the route on each gravity tick.
+int ComputerPlayer::performTickAction(int gravityTickCounter, int ticksPerStep) {
     if (gameOver || currentPiece == nullptr || currentPiece->isDrilling()) {
         return 0;
+    }
+
+    if (ticksPerStep <= 0 || ticksPerStep > TICKS_PER_STEP) {
+        ticksPerStep = TICKS_PER_STEP;
     }
 
     actionTickCounter++;
@@ -201,36 +408,40 @@ int ComputerPlayer::performTickAction() {
     }
     actionTickCounter = 0;
 
+    if (hasPlannedMove && (plannedTicksPerStep != ticksPerStep
+        || plannedGravityPhase != gravityTickCounter)) {
+        resetMovePlan();
+    }
+
     if (!hasPlannedMove) {
-        chooseMove();
-        rotationsDone = 0;
+        chooseMove(gravityTickCounter, ticksPerStep);
         hasPlannedMove = true;
     }
 
-    if (rotationsDone < targetRotations) {
-        if (!tryRotate(true)) {
-            // Replan from the piece's current position and orientation if blocked.
-            hasPlannedMove = false;
-            rotationsDone = 0;
+    if (nextPlannedAction < plannedActions.size()) {
+        const PlannedAction action = plannedActions[nextPlannedAction];
+        bool actionSucceeded = true;
+        if (action == PlannedAction::LEFT) {
+            actionSucceeded = board.isValidPosition(*currentPiece, -1, 0);
+            if (actionSucceeded) tryMove(-1, 0);
+        }
+        else if (action == PlannedAction::RIGHT) {
+            actionSucceeded = board.isValidPosition(*currentPiece, 1, 0);
+            if (actionSucceeded) tryMove(1, 0);
+        }
+        else if (action == PlannedAction::ROTATE_CW) {
+            actionSucceeded = tryRotate(true);
+        }
+
+        if (!actionSucceeded) {
+            resetMovePlan();
             return 0;
         }
-        rotationsDone++;
+        nextPlannedAction++;
+        plannedGravityPhase = (gravityTickCounter + AI_ACTION_TICKS) % ticksPerStep;
         return 0;
     }
 
-    int currentX = currentPiece->getPoint(0).getX();
-    if (currentX < targetX) {
-        if (board.isValidPosition(*currentPiece, 1, 0)) {
-            tryMove(1, 0);
-            return 0;
-        }
-    }
-    else if (currentX > targetX) {
-        if (board.isValidPosition(*currentPiece, -1, 0)) {
-            tryMove(-1, 0);
-            return 0;
-        }
-    }
-
-    return executeHardDrop();
+    plannedGravityPhase = (gravityTickCounter + AI_ACTION_TICKS) % ticksPerStep;
+    return 0;
 }

@@ -10,15 +10,47 @@ static char toLowerChar(char ch) {
     return ch;
 }
 
-// Allocates the matching Tetromino subclass for a given piece type.
-static Tetromino* createPiece(TetrominoType type, int startX, int startY) {
-    switch (type) {
-    case TetrominoType::DRILL:
-        return new DrillPiece(startX, startY);
-    case TetrominoType::LASER:
-        return new LaserPiece(startX, startY);
-    default:
-        return new Tetromino(type, startX, startY);
+// Updates only cells changed by a move or rotation to avoid briefly erasing the whole piece.
+static void drawPieceTransition(const Tetromino& oldPiece, const Tetromino& newPiece,
+    int boardLeftX, int boardTopY, bool useColor) {
+    if (useColor) {
+        setTextColor(newPiece.getColor());
+    }
+
+    for (int i = 0; i < oldPiece.getBlockCount(); ++i) {
+        const Point& oldPoint = oldPiece.getPoint(i);
+        bool remainsOccupied = false;
+        for (int j = 0; j < newPiece.getBlockCount(); ++j) {
+            const Point& newPoint = newPiece.getPoint(j);
+            if (oldPoint.getX() == newPoint.getX() && oldPoint.getY() == newPoint.getY()) {
+                remainsOccupied = true;
+                break;
+            }
+        }
+        if (!remainsOccupied) {
+            Point screenPoint(boardLeftX + oldPoint.getX(), boardTopY + oldPoint.getY(), ' ');
+            screenPoint.draw();
+        }
+    }
+
+    for (int i = 0; i < newPiece.getBlockCount(); ++i) {
+        const Point& newPoint = newPiece.getPoint(i);
+        bool wasOccupied = false;
+        for (int j = 0; j < oldPiece.getBlockCount(); ++j) {
+            const Point& oldPoint = oldPiece.getPoint(j);
+            if (newPoint.getX() == oldPoint.getX() && newPoint.getY() == oldPoint.getY()) {
+                wasOccupied = true;
+                break;
+            }
+        }
+        if (!wasOccupied) {
+            Point screenPoint(boardLeftX + newPoint.getX(), boardTopY + newPoint.getY(), newPoint.getChar());
+            screenPoint.draw();
+        }
+    }
+
+    if (useColor) {
+        resetTextColor();
     }
 }
 
@@ -58,8 +90,12 @@ void Player::init() {
 
     delete currentPiece;
     delete nextPiece;
-    currentPiece = createPiece(sequence.getPieceAt(currentPieceIndex), SPAWN_X, SPAWN_Y);
-    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
+    currentPiece = createTetromino(sequence.getPieceAt(currentPieceIndex), SPAWN_X, SPAWN_Y);
+    nextPiece = createTetromino(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
+}
+
+TetrominoType Player::getNextPieceType() {
+    return sequence.getPieceAt(currentPieceIndex + 1);
 }
 
 // Promotes nextPiece from its preview origin (0, 0) to the spawn point and draws the next preview piece.
@@ -75,7 +111,7 @@ void Player::spawnNewPiece() {
     currentPiece = nextPiece;
     currentPiece->move(SPAWN_X, SPAWN_Y);
 
-    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
+    nextPiece = createTetromino(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
     nextPiece->draw(previewX, previewY, colorMode);
 
     // If the newly spawned piece immediately collides, this player loses.
@@ -87,12 +123,14 @@ void Player::spawnNewPiece() {
     }
 }
 
-// Moves and redraws the active piece only if the target offset is collision-free.
+// Moves the active piece and redraws only the cells whose occupancy changed.
 void Player::tryMove(int dx, int dy) {
     if (board.isValidPosition(*currentPiece, dx, dy)) {
-        currentPiece->erase(boardLeftX, boardTopY);
-        currentPiece->move(dx, dy);
-        currentPiece->draw(boardLeftX, boardTopY, colorMode);
+        Tetromino* movedPiece = currentPiece->clone();
+        movedPiece->move(dx, dy);
+        drawPieceTransition(*currentPiece, *movedPiece, boardLeftX, boardTopY, colorMode);
+        delete currentPiece;
+        currentPiece = movedPiece;
     }
 }
 
@@ -111,10 +149,9 @@ bool Player::tryRotate(bool clockwise) {
     }
 
     if (board.isValidPosition(*temp, 0, 0)) {
-        currentPiece->erase(boardLeftX, boardTopY);
+        drawPieceTransition(*currentPiece, *temp, boardLeftX, boardTopY, colorMode);
         delete currentPiece;
         currentPiece = temp;
-        currentPiece->draw(boardLeftX, boardTopY, colorMode);
         return true;
     }
     else {
