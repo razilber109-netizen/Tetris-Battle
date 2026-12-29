@@ -13,6 +13,7 @@
 static const char P1_KEYS[NUM_KEYS] = { 'a', 'd', 'w', 'q', 's', 'x' };
 static const char P2_KEYS[NUM_KEYS] = { 'j', 'l', 'i', 'u', 'k', 'm' };
 static constexpr char ESC_KEY = 27;
+static constexpr char FAST_MODE_KEY = 'f';
 
 // Reads a key from console input, discarding two-byte extended keys (arrows, F-keys).
 static int readKey() {
@@ -35,7 +36,8 @@ GameManager::GameManager(const RunConfig& config)
     isColorMode(true),
     currentCycle(0),
     tickCounter(0),
-    lastWinnerCode() {}
+    lastWinnerCode(),
+    speedMode(SpeedMode::NORMAL) {}
 
 GameManager::~GameManager() {
     clearPlayers();
@@ -123,6 +125,7 @@ int GameManager::runLoadMode() {
     }
 
     isGamePaused = false;
+    speedMode = SpeedMode::NORMAL;
     clearPlayers();
     pieceSequence.loadFixedSequence(loadedPieces);
 
@@ -278,8 +281,10 @@ void GameManager::showInstructions() const {
         << GARBAGE_DOUBLE << "/" << GARBAGE_TRIPLE << "/" << GARBAGE_TETRIS << " lines.";
 
     gotoxy(10, 18);
-    std::cout << "General: ESC pauses the game and returns to the menu.";
-    gotoxy(10, 20);
+    std::cout << "ESC: Pause and return to menu.";
+    gotoxy(10, 19);
+    std::cout << "F/f: Cycle speed: normal > 4x > 8x.";
+    gotoxy(10, 21);
     std::cout << "Press any key to return to menu...";
 
     readKey();
@@ -347,6 +352,7 @@ void GameManager::startNewGame(GameMode mode) {
     lastWinnerCode.clear();
 
     if (runConfig.mode == RunMode::SAVE) {
+        speedMode = SpeedMode::NORMAL;
         replayManager.clear();
         player1->setRecorder(&replayManager, true, &currentCycle);
         player2->setRecorder(&replayManager, false, &currentCycle);
@@ -359,6 +365,21 @@ void GameManager::startNewGame(GameMode mode) {
     runCurrentMatch();
 }
 
+// Shows the current game speed above the boards and clears any leftover text.
+void GameManager::drawSpeedIndicator() const {
+    if (isSilentMode()) return;
+    const char* label = "[F] SPEED: NORMAL";
+    if (speedMode == SpeedMode::FAST_4X) {
+        label = "[F] SPEED: FAST (4x)";
+    }
+    else if (speedMode == SpeedMode::FAST_8X) {
+        label = "[F] SPEED: FAST (8x)";
+    }
+
+    gotoxy(30, 0);
+    std::cout << label << "    " << std::flush;
+}
+
 // Applies the active color mode, redraws both boards, and enters the game loop.
 void GameManager::runCurrentMatch() {
     player1->setColorMode(isColorMode);
@@ -368,6 +389,7 @@ void GameManager::runCurrentMatch() {
 
     player1->drawFull();
     player2->drawFull();
+    drawSpeedIndicator();
 
     gameLoop();
 }
@@ -467,6 +489,22 @@ void GameManager::gameLoop() {
                     isGamePaused = true;
                     return;
                 }
+                if (runConfig.mode == RunMode::NORMAL && (key == FAST_MODE_KEY || key == 'F')) {
+                    switch (speedMode) {
+                    case SpeedMode::NORMAL:
+                        speedMode = SpeedMode::FAST_4X;
+                        break;
+                    case SpeedMode::FAST_4X:
+                        speedMode = SpeedMode::FAST_8X;
+                        break;
+                    case SpeedMode::FAST_8X:
+                        speedMode = SpeedMode::NORMAL;
+                        break;
+                    }
+                    tickCounter = 0;
+                    drawSpeedIndicator();
+                    continue;
+                }
 
                 int p1Cleared = 0;
                 int p2Cleared = 0;
@@ -480,19 +518,28 @@ void GameManager::gameLoop() {
             }
 
             // Let any computer-controlled player perform one action step when ready.
-            int p1AiCleared = player1->performTickAction();
+            const int aiTicksPerStep = (runConfig.mode == RunMode::NORMAL)
+                ? (speedMode == SpeedMode::NORMAL ? TICKS_PER_STEP
+                    : speedMode == SpeedMode::FAST_4X ? FAST_TICKS_PER_STEP : FASTEST_TICKS_PER_STEP)
+                : TICKS_PER_STEP;
+            int p1AiCleared = player1->performTickAction(tickCounter, aiTicksPerStep);
             if (resolveTurnOutcome(p1AiCleared, 0)) {
                 return;
             }
-            int p2AiCleared = player2->performTickAction();
+            int p2AiCleared = player2->performTickAction(tickCounter, aiTicksPerStep);
             if (resolveTurnOutcome(0, p2AiCleared)) {
                 return;
             }
         }
 
-        // Advance gravity once every TICKS_PER_STEP sleep intervals.
+        const int ticksPerStep = (runConfig.mode == RunMode::NORMAL)
+            ? (speedMode == SpeedMode::NORMAL ? TICKS_PER_STEP
+                : speedMode == SpeedMode::FAST_4X ? FAST_TICKS_PER_STEP : FASTEST_TICKS_PER_STEP)
+            : TICKS_PER_STEP;
+
+        // Advance gravity according to the active game speed.
         tickCounter++;
-        if (tickCounter >= TICKS_PER_STEP) {
+        if (tickCounter >= ticksPerStep) {
             tickCounter = 0;
 
             int p1Cleared = player1->updateStep();
@@ -507,7 +554,11 @@ void GameManager::gameLoop() {
         player2->tickStatusAlert();
 
         currentCycle++;
-        sleepMs(SLEEP_MS);
+        const int delayMs = (runConfig.mode == RunMode::NORMAL)
+            ? (speedMode == SpeedMode::NORMAL ? SLEEP_MS
+                : speedMode == SpeedMode::FAST_4X ? FAST_SLEEP_MS : FASTEST_SLEEP_MS)
+            : SLEEP_MS;
+        sleepMs(delayMs);
     }
 }
 

@@ -33,14 +33,22 @@ private:
     Player* player1 = nullptr;
     Player* player2 = nullptr;
 
+    enum class SpeedMode {
+        NORMAL,
+        FAST_4X,
+        FAST_8X
+    };
+
     bool isGamePaused; // True when a match is paused via ESC and can be resumed.
     bool isColorMode;  // True when colored Tetromino rendering is enabled.
     int currentCycle = 0;
     int tickCounter = 0;
     std::string lastWinnerCode;
+    SpeedMode speedMode;
 
     // Menu and UI screens.
     void showMenu() const;
+    void drawSpeedIndicator() const;
     void showInstructions() const;
     void showGameOverBanner(int winner) const;
 

@@ -9,6 +9,17 @@ Tetromino::Tetromino(TetrominoType _type, int startX, int startY)
     initShape(startX, startY);
 }
 
+Tetromino* createTetromino(TetrominoType type, int startX, int startY) {
+    switch (type) {
+    case TetrominoType::DRILL:
+        return new DrillPiece(startX, startY);
+    case TetrominoType::LASER:
+        return new LaserPiece(startX, startY);
+    default:
+        return new Tetromino(type, startX, startY);
+    }
+}
+
 // Helper constructor for empty or single-block pieces (skips initShape).
 Tetromino::Tetromino(TetrominoType _type, int startX, int startY, char symbol, int count)
     : type(_type), blockCount(count) {

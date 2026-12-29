@@ -112,6 +112,19 @@ TEST(BoardTests, AddGarbageLinesCreatesTwoHolesPerRowAndDetectsOverflow)
 	EXPECT_FALSE(board.addGarbageLines(1));
 }
 
+TEST(TetrominoTests, FactoryCreatesPolymorphicSpecialPieces)
+{
+	Tetromino* drill = createTetromino(TetrominoType::DRILL, 4, 2);
+	ASSERT_NE(drill, nullptr);
+	EXPECT_TRUE(drill->canDrill());
+	delete drill;
+
+	Tetromino* laser = createTetromino(TetrominoType::LASER, 3, 5);
+	ASSERT_NE(laser, nullptr);
+	EXPECT_TRUE(laser->clearsRowOnLock());
+	delete laser;
+}
+
 TEST(SpecialPieceTests, DrillPieceHooksRotationLockAndClone)
 {
 	DrillPiece drill(4, 2);
@@ -224,6 +237,20 @@ TEST(ComputerPlayerTests, EvaluateBoardPenalizesHolesAndRewardsClearedLines)
 
 	EXPECT_LT(holesScore, flatScore);
 	EXPECT_GT(clearedLinesScore, flatScore);
+}
+
+TEST(ComputerPlayerTests, PlannedPlacementDoesNotHardDropImmediately)
+{
+	PieceSequence sequence;
+	ComputerPlayer computer(PLAYER1_X, BOARDS_Y, sequence, Difficulty::BEST);
+	computer.init();
+
+	for (int tick = 0; tick < 100; ++tick)
+	{
+		computer.performTickAction();
+	}
+
+	EXPECT_EQ(computer.getScore(), 0);
 }
 
 TEST(RunConfigTests, ParseCommandLineArgsHandlesValidAndInvalidCombinations)

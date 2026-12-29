@@ -27,6 +27,10 @@ constexpr int PREVIEW_OFFSET_Y = 8;                  // Row offset inside the pa
 // Timing and game speed in milliseconds.
 constexpr int SLEEP_MS = 50;       // Delay between keyboard checks.
 constexpr int TICKS_PER_STEP = 6;  // Ticks between automatic downward moves.
+constexpr int FAST_SLEEP_MS = 25;  // Game-loop interval for about 4x speed.
+constexpr int FAST_TICKS_PER_STEP = 3; // Gravity interval for about 4x speed.
+constexpr int FASTEST_SLEEP_MS = 12; // Game-loop interval for approximately 8x speed.
+constexpr int FASTEST_TICKS_PER_STEP = 3; // Gravity interval for approximately 8x speed.
 
 // Piece and cell values.
 constexpr int EMPTY_CELL = 0;

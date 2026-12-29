@@ -37,8 +37,8 @@ public:
     // Advances gravity by one step; returns the number of cleared lines if the piece locked.
     int  updateStep();
 
-    // Runs one AI action tick for computer players; returns lines cleared if a hard drop locked the piece.
-    virtual int performTickAction() { return 0; }
+    // Runs one AI action tick; timing values describe gravity's current game-loop phase.
+    virtual int performTickAction(int = 0, int = TICKS_PER_STEP) { return 0; }
 
     // Polymorphic replay hooks overridden by ReplayPlayer.
     virtual bool hasPendingCycleAction(int /*cycle*/) const { return false; }
@@ -80,6 +80,9 @@ protected:
 
     // Constructor for derived players that do not use keyboard controls (e.g., AI).
     Player(int boardX, int boardY, PieceSequence& seq, const char* playerLabel = "PLAYER");
+
+    // Returns the type following the active piece in the shared sequence.
+    TetrominoType getNextPieceType();
 
     // Promotes nextPiece into currentPiece and fetches a new preview piece.
     virtual void spawnNewPiece();

@@ -1,11 +1,12 @@
 #pragma once
+#include <vector>
 #include "Player.h"
 
 // Controls the AI decision quality for a computer-controlled player.
 enum class Difficulty {
-    BEST,   // Always picks the highest-scoring placement according to the heuristic.
-    GOOD,   // Plays optimally except for a random suboptimal move roughly every 35 pieces.
-    NOVICE  // Plays suboptimally roughly every 8 pieces and places special blocks randomly.
+    BEST,   // Uses full one-piece lookahead and always picks the highest-scoring placement.
+    GOOD,   // Uses partial lookahead and occasionally chooses the second-best placement.
+    NOVICE  // Uses immediate board scoring and rarely chooses the second-best placement.
 };
 
 // AI-controlled player that evaluates candidate placements and executes moves over ticks.
@@ -19,8 +20,9 @@ public:
     // Ignores keyboard input so human key presses never move the computer player.
     bool handleKeyPress(char, int* = nullptr) override { return false; }
 
-    // Plans a move if needed, then rotates, shifts, or hard-drops one step per action interval.
-    int performTickAction() override;
+    // Plans a reachable move and performs one action; gravity handles the drop.
+    int performTickAction(int gravityTickCounter = 0,
+        int ticksPerStep = TICKS_PER_STEP) override;
 
     bool isComputer() const override { return true; }
 
@@ -33,25 +35,40 @@ protected:
     void spawnNewPiece() override;
 
 private:
+    enum class PlannedAction {
+        LEFT,
+        RIGHT,
+        ROTATE_CW,
+        WAIT
+    };
+
     struct CandidateMove {
-        int rotations; // Number of clockwise 90-degree rotations (0..3).
-        int targetX;   // Desired getPoint(0).getX() before dropping.
-        double score;  // Heuristic score after simulating this drop.
+        int rotations; // Orientation used to identify equivalent landing states.
+        int targetX;   // Horizontal coordinate of the landing or Drill impact.
+        int targetY;   // Landing row used to identify duplicate routes.
+        double score;  // Current-board score combined with the next-piece lookahead.
+        int pathCost;  // Route length plus a penalty for changing horizontal direction.
+        std::vector<PlannedAction> actions;
     };
 
     Difficulty difficulty;
     bool hasPlannedMove;
-    int targetRotations;
-    int targetX;
-    int rotationsDone;
     int actionTickCounter;
+    std::vector<PlannedAction> plannedActions;
+    std::size_t nextPlannedAction;
+    int plannedGravityPhase;
+    int plannedTicksPerStep;
 
     // Clears the current AI move plan and resets step counters.
     void resetMovePlan();
 
-    // Evaluates all reachable placements and stores the selected target move.
-    void chooseMove();
+    // Finds legal placements using the current gravity phase and stores the selected action route.
+    void chooseMove(int gravityTickCounter, int ticksPerStep);
 
-    // Simulates dropping a piece on a copied board and returns its resulting heuristic score.
-    double simulateAndScore(const Tetromino& rotatedPiece);
+    // Simulates a drop on sourceBoard, writes the resulting board, and returns its heuristic score.
+    double simulateAndScore(const Board& sourceBoard, const Tetromino& rotatedPiece,
+        Board& resultingBoard) const;
+
+    // Finds the best one-piece placement score for the supplied board and piece type.
+    double bestPlacementScore(const Board& sourceBoard, TetrominoType pieceType) const;
 };
