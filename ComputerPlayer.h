@@ -5,8 +5,8 @@
 // Controls the AI decision quality for a computer-controlled player.
 enum class Difficulty {
     BEST,   // Uses full one-piece lookahead and always picks the highest-scoring placement.
-    GOOD,   // Uses partial lookahead and occasionally chooses the second-best placement.
-    NOVICE  // Uses immediate board scoring and rarely chooses the second-best placement.
+    GOOD,   // Uses partial lookahead and picks a random suboptimal placement roughly 1 in 35 pieces.
+    NOVICE  // Uses immediate board scoring, picks a random suboptimal placement ~1 in 8 pieces, and places special blocks randomly.
 };
 
 // AI-controlled player that evaluates candidate placements and executes moves over ticks.

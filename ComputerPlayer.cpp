@@ -14,9 +14,9 @@ static constexpr double WEIGHT_BUMPINESS = -0.18;
 static constexpr double LOOKAHEAD_WEIGHT = 0.75;
 static constexpr double NO_PLACEMENT_SCORE = -100000.0;
 
-// Average frequency of choosing the second-best placement for non-BEST difficulties.
-static constexpr int GOOD_MISTAKE_ONE_IN = 10;
-static constexpr int NOVICE_MISTAKE_ONE_IN = 6;
+// Average frequency of intentional suboptimal moves for non-BEST difficulties.
+static constexpr int GOOD_MISTAKE_ONE_IN = 35;
+static constexpr int NOVICE_MISTAKE_ONE_IN = 8;
 
 // Number of game ticks (SLEEP_MS intervals) between consecutive AI actions.
 static constexpr int AI_ACTION_TICKS = 2;
@@ -172,7 +172,6 @@ void ComputerPlayer::chooseMove(int gravityTickCounter, int ticksPerStep) {
     plannedTicksPerStep = ticksPerStep;
     plannedGravityPhase = gravityTickCounter % ticksPerStep;
     int bestIndex = 0;
-    int secondBestIndex = -1;
 
     auto scoreBoard = [this](const Board& resultingBoard, double currentScore) {
         if (difficulty == Difficulty::NOVICE) {
@@ -362,13 +361,7 @@ void ComputerPlayer::chooseMove(int gravityTickCounter, int ticksPerStep) {
         if (i == 0 || candidates[i].score > candidates[bestIndex].score
             || (candidates[i].score == candidates[bestIndex].score
                 && candidates[i].pathCost < candidates[bestIndex].pathCost)) {
-            secondBestIndex = i == 0 ? -1 : bestIndex;
             bestIndex = static_cast<int>(i);
-        }
-        else if (secondBestIndex < 0 || candidates[i].score > candidates[secondBestIndex].score
-            || (candidates[i].score == candidates[secondBestIndex].score
-                && candidates[i].pathCost < candidates[secondBestIndex].pathCost)) {
-            secondBestIndex = static_cast<int>(i);
         }
     }
 
@@ -379,13 +372,25 @@ void ComputerPlayer::chooseMove(int gravityTickCounter, int ticksPerStep) {
     }
 
     int chosenIndex = bestIndex;
-    if (difficulty == Difficulty::GOOD && secondBestIndex >= 0
-        && std::rand() % GOOD_MISTAKE_ONE_IN == 0) {
-        chosenIndex = secondBestIndex;
+    const bool isSpecial = currentPiece->canDrill() || currentPiece->clearsRowOnLock();
+    const int candidateCount = static_cast<int>(candidates.size());
+
+    if (difficulty == Difficulty::NOVICE && isSpecial) {
+        chosenIndex = std::rand() % candidateCount;
     }
-    else if (difficulty == Difficulty::NOVICE && secondBestIndex >= 0
-        && std::rand() % NOVICE_MISTAKE_ONE_IN == 0) {
-        chosenIndex = secondBestIndex;
+    else {
+        int mistakeOneIn = 0;
+        if (difficulty == Difficulty::GOOD) {
+            mistakeOneIn = GOOD_MISTAKE_ONE_IN;
+        }
+        else if (difficulty == Difficulty::NOVICE) {
+            mistakeOneIn = NOVICE_MISTAKE_ONE_IN;
+        }
+
+        if (mistakeOneIn > 0 && candidateCount > 1 && (std::rand() % mistakeOneIn == 0)) {
+            int randIdx = std::rand() % candidateCount;
+            chosenIndex = (randIdx == bestIndex) ? (randIdx + 1) % candidateCount : randIdx;
+        }
     }
 
     plannedActions = std::move(candidates[chosenIndex].actions);

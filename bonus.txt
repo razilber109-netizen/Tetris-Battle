@@ -18,7 +18,7 @@ Bonus
 3. Game-Over Banner Buffer Protection
 -------------------------------------
 
-- In GameManager::showGameOverBanner(), after displaying the winner banner, the game waits briefly (Sleep(400)), flushes any buffered keypresses from the input queue, and then waits for a fresh keypress before returning to the main menu, preventing rapid end-of-match keypresses from accidentally skipping the winner screen.
+- In GameManager::showGameOverBanner(), after displaying the winner banner, the game waits briefly (sleepMs(400)), flushes any buffered keypresses from the input queue, and then waits for a fresh keypress before returning to the main menu, preventing rapid end-of-match keypresses from accidentally skipping the winner screen.
 
 4. In-Game Speed Modes
 ----------------------
@@ -26,3 +26,4 @@ Bonus
 - Press F/f during a match to cycle between normal speed, 4x, and 8x; the speed indicator above the boards shows the active setting.
 - 4x mode uses a 25ms game-loop interval and advances gravity every 3 ticks. 8x mode uses a 12ms interval and advances gravity every 3 ticks (approximately 8x normal speed).
 - The fixed-width speed indicator clears leftover characters when switching between labels. Speed selection persists when a match is paused and resumed, and resets to normal when the program starts.
+- Speed toggling is active in standard interactive mode and locked to normal speed during -save / -load deterministic replay.

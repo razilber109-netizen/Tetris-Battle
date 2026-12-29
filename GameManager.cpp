@@ -389,7 +389,9 @@ void GameManager::runCurrentMatch() {
 
     player1->drawFull();
     player2->drawFull();
-    drawSpeedIndicator();
+    if (runConfig.mode == RunMode::NORMAL) {
+        drawSpeedIndicator();
+    }
 
     gameLoop();
 }
