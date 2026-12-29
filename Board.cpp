@@ -103,8 +103,20 @@ void Board::clearRow(int row) {
     }
 }
 
-// Pushes the board up by count rows and appends garbage rows; fails if top rows would overflow.
-bool Board::addGarbageLines(int count) {
+// Returns the height of the highest occupied row (0 if empty, up to BOARD_HEIGHT if row 0 is occupied).
+int Board::getHighestOccupiedHeight() const {
+    for (int row = 0; row < BOARD_HEIGHT; ++row) {
+        for (int col = 0; col < BOARD_WIDTH; ++col) {
+            if (grid[row][col] != EMPTY_CELL) {
+                return BOARD_HEIGHT - row;
+            }
+        }
+    }
+    return 0;
+}
+
+// Pushes the board up by count rows and appends garbage rows with explicit gap columns.
+bool Board::addGarbageLines(int count, int hole1, int hole2) {
     if (count <= 0) {
         return true;
     }
@@ -129,14 +141,6 @@ bool Board::addGarbageLines(int count) {
         }
     }
 
-    // Per spec, all garbage lines added in the same attack share the same two random hole columns.
-    int hole1 = std::rand() % BOARD_WIDTH;
-    int hole2 = std::rand() % BOARD_WIDTH;
-
-    while (hole2 == hole1) {
-        hole2 = std::rand() % BOARD_WIDTH;
-    }
-
     // Fill the newly exposed bottom rows with garbage blocks except at the two hole columns.
     for (int row = BOARD_HEIGHT - count; row < BOARD_HEIGHT; ++row) {
         for (int col = 0; col < BOARD_WIDTH; ++col) {
@@ -152,8 +156,26 @@ bool Board::addGarbageLines(int count) {
     return true;
 }
 
+// Pushes the board up by count rows and appends garbage rows; fails if top rows would overflow.
+bool Board::addGarbageLines(int count) {
+    if (count <= 0) {
+        return true;
+    }
+
+    // Per spec, all garbage lines added in the same attack share the same two random hole columns.
+    int hole1 = std::rand() % BOARD_WIDTH;
+    int hole2 = std::rand() % BOARD_WIDTH;
+
+    while (hole2 == hole1) {
+        hole2 = std::rand() % BOARD_WIDTH;
+    }
+
+    return addGarbageLines(count, hole1, hole2);
+}
+
 // Draws the left/right vertical walls ('|') and bottom horizontal border ('-').
 void Board::drawBorders(int leftX, int topY) const {
+    if (isSilentMode()) return;
     for (int r = 0; r < BOARD_HEIGHT; ++r) {
         gotoxy(leftX - 1, topY + r);
         std::cout << '|';
@@ -170,6 +192,7 @@ void Board::drawBorders(int leftX, int topY) const {
 
 // Renders all grid cells: spaces for empty, '%' for garbage, and '#' for locked Tetromino blocks.
 void Board::draw(int leftX, int topY, bool useColor) const {
+    if (isSilentMode()) return;
     int lastColor = -1; // Tracks active color to avoid redundant console calls.
 
     for (int r = 0; r < BOARD_HEIGHT; ++r) {

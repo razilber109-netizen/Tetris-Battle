@@ -136,6 +136,7 @@ int Tetromino::getColor() const {
 
 // Draws each block at its console position, applying color when color mode is active.
 void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) const {
+    if (isSilentMode()) return;
     if (useColor) {
         setTextColor(getColor());
     }
@@ -150,6 +151,7 @@ void Tetromino::draw(int boardLeftX, int boardTopY, bool useColor) const {
 
 // Clears each block from the screen by drawing spaces over its current position.
 void Tetromino::erase(int boardLeftX, int boardTopY) const {
+    if (isSilentMode()) return;
     for (int i = 0; i < blockCount; ++i) {
         Point screenPoint(boardLeftX + body[i].getX(), boardTopY + body[i].getY(), ' ');
         screenPoint.draw();

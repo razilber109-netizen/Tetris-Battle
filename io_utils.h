@@ -17,3 +17,9 @@ void resetTextColor();
 
 // Pauses execution for the specified duration in milliseconds.
 void sleepMs(int ms);
+
+// Enables or disables silent mode (suppresses all console output and sleep delays).
+void setSilentMode(bool enabled);
+
+// Returns true when silent mode is active.
+bool isSilentMode();

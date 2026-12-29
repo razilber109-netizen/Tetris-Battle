@@ -28,7 +28,8 @@ Player::Player(int boardX, int boardY, PieceSequence& seq, const char* playerLab
     boardLeftX(boardX), boardTopY(boardY), score(0), linesClearedCount(0), colorMode(true),
     keys{}, sequence(seq), currentPieceIndex(0), nextPiece(nullptr),
     label(playerLabel != nullptr ? playerLabel : "PLAYER"),
-    statusMessage(), statusColor(COLOR_DEFAULT), statusTicksLeft(0) {}
+    statusMessage(), statusColor(COLOR_DEFAULT), statusTicksLeft(0),
+    recorder(nullptr), recordAsPlayerA(true), currentCyclePtr(nullptr) {}
 
 // Stores board screen coordinates, normalized lowercase key bindings, and shared piece sequence.
 Player::Player(int boardX, int boardY, const char playerKeys[NUM_KEYS], PieceSequence& seq,
@@ -45,6 +46,12 @@ Player::~Player() {
     nextPiece = nullptr;
 }
 
+void Player::setRecorder(ReplayManager* rec, bool isPlayerA, const int* cyclePtr) {
+    recorder = rec;
+    recordAsPlayerA = isPlayerA;
+    currentCyclePtr = cyclePtr;
+}
+
 // Resets all player state for a new game and loads the first two pieces from the sequence.
 void Player::init() {
     score = 0;
@@ -58,8 +65,10 @@ void Player::init() {
 
     delete currentPiece;
     delete nextPiece;
-    currentPiece = createPiece(sequence.getPieceAt(currentPieceIndex), SPAWN_X, SPAWN_Y);
-    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
+    SpawnedPiece first = sequence.getPieceEntryAt(currentPieceIndex);
+    SpawnedPiece second = sequence.getPieceEntryAt(currentPieceIndex + 1);
+    currentPiece = createPiece(first.type, first.spawnX, SPAWN_Y);
+    nextPiece = createPiece(second.type, 0, 0);
 }
 
 // Promotes nextPiece from its preview origin (0, 0) to the spawn point and draws the next preview piece.
@@ -71,11 +80,14 @@ void Player::spawnNewPiece() {
 
     nextPiece->erase(previewX, previewY);
 
+    SpawnedPiece spawned = sequence.getPieceEntryAt(currentPieceIndex);
+    SpawnedPiece upcoming = sequence.getPieceEntryAt(currentPieceIndex + 1);
+
     delete currentPiece;
     currentPiece = nextPiece;
-    currentPiece->move(SPAWN_X, SPAWN_Y);
+    currentPiece->move(spawned.spawnX, SPAWN_Y);
 
-    nextPiece = createPiece(sequence.getPieceAt(currentPieceIndex + 1), 0, 0);
+    nextPiece = createPiece(upcoming.type, 0, 0);
     nextPiece->draw(previewX, previewY, colorMode);
 
     // If the newly spawned piece immediately collides, this player loses.
@@ -158,39 +170,51 @@ int Player::executeHardDrop() {
     return lockAndProcessLines();
 }
 
-// Processes a keypress if it matches one of this player's controls.
-bool Player::handleKeyPress(char inputKey, int* linesClearedOut) {
-    if (linesClearedOut != nullptr) {
-        *linesClearedOut = 0;
+// Executes a single player action (recording it first when a recorder is attached).
+int Player::executeAction(MoveAction action, bool* succeeded) {
+    if (succeeded != nullptr) {
+        *succeeded = true;
     }
 
-    if (gameOver || currentPiece == nullptr) return false;
+    if (gameOver || currentPiece == nullptr) {
+        if (succeeded != nullptr) {
+            *succeeded = false;
+        }
+        return 0;
+    }
 
-    char k = toLowerChar(inputKey);
+    if (recorder != nullptr && currentCyclePtr != nullptr) {
+        recorder->recordMove(recordAsPlayerA, *currentCyclePtr, action);
+    }
 
-    if (k == keys[KEY_LEFT]) {
+    switch (action) {
+    case MoveAction::LEFT:
         if (currentPiece->canMoveSideways()) {
             tryMove(-1, 0);
         }
-        return true;
-    }
-    if (k == keys[KEY_RIGHT]) {
+        return 0;
+    case MoveAction::RIGHT:
         if (currentPiece->canMoveSideways()) {
             tryMove(1, 0);
         }
-        return true;
+        return 0;
+    case MoveAction::ROTATE_CW: {
+        bool rotated = tryRotate(true);
+        if (succeeded != nullptr) {
+            *succeeded = rotated;
+        }
+        return 0;
     }
-    if (k == keys[KEY_ROTATE_CW]) {
-        tryRotate(true);
-        return true;
+    case MoveAction::ROTATE_CCW: {
+        bool rotated = tryRotate(false);
+        if (succeeded != nullptr) {
+            *succeeded = rotated;
+        }
+        return 0;
     }
-    if (k == keys[KEY_ROTATE_CCW]) {
-        tryRotate(false);
-        return true;
-    }
-    if (k == keys[KEY_DROP]) {
+    case MoveAction::SOFT_DROP:
         if (currentPiece->isDrilling()) {
-            return true;
+            return 0;
         }
         // Check row +1 first so soft drop cannot jump through a 1-row obstacle into row +2.
         if (board.isValidPosition(*currentPiece, 0, 1)) {
@@ -201,17 +225,52 @@ bool Player::handleKeyPress(char inputKey, int* linesClearedOut) {
                 tryMove(0, 1);
             }
         }
-        return true;
-    }
-    if (k == keys[KEY_HARD_DROP]) {
-        int cleared = executeHardDrop();
-        if (linesClearedOut != nullptr) {
-            *linesClearedOut = cleared;
-        }
-        return true;
+        return 0;
+    case MoveAction::HARD_DROP:
+        return executeHardDrop();
     }
 
-    return false;
+    return 0;
+}
+
+// Processes a keypress if it matches one of this player's controls.
+bool Player::handleKeyPress(char inputKey, int* linesClearedOut) {
+    if (linesClearedOut != nullptr) {
+        *linesClearedOut = 0;
+    }
+
+    if (gameOver || currentPiece == nullptr) return false;
+
+    char k = toLowerChar(inputKey);
+    MoveAction action = MoveAction::LEFT;
+
+    if (k == keys[KEY_LEFT]) {
+        action = MoveAction::LEFT;
+    }
+    else if (k == keys[KEY_RIGHT]) {
+        action = MoveAction::RIGHT;
+    }
+    else if (k == keys[KEY_ROTATE_CW]) {
+        action = MoveAction::ROTATE_CW;
+    }
+    else if (k == keys[KEY_ROTATE_CCW]) {
+        action = MoveAction::ROTATE_CCW;
+    }
+    else if (k == keys[KEY_DROP]) {
+        action = MoveAction::SOFT_DROP;
+    }
+    else if (k == keys[KEY_HARD_DROP]) {
+        action = MoveAction::HARD_DROP;
+    }
+    else {
+        return false;
+    }
+
+    int cleared = executeAction(action);
+    if (linesClearedOut != nullptr) {
+        *linesClearedOut = cleared;
+    }
+    return true;
 }
 
 // Handles one gravity step for a DrillPiece.
@@ -237,14 +296,16 @@ void Player::handleDrillStep() {
     currentPiece->startDrilling();
     currentPiece->erase(boardLeftX, boardTopY);
 
-    gotoxy(boardLeftX + x, boardTopY + y + 1);
-    if (colorMode) {
-        setTextColor(COLOR_O);
-    }
-    std::cout << 'X' << std::flush;
-    sleepMs(35);
-    if (colorMode) {
-        resetTextColor();
+    if (!isSilentMode()) {
+        gotoxy(boardLeftX + x, boardTopY + y + 1);
+        if (colorMode) {
+            setTextColor(COLOR_O);
+        }
+        std::cout << 'X' << std::flush;
+        sleepMs(35);
+        if (colorMode) {
+            resetTextColor();
+        }
     }
 
     board.clearCell(y + 1, x);
@@ -275,18 +336,20 @@ int Player::lockAndProcessLines() {
         int row = currentPiece->getPoint(0).getY();
         currentPiece->erase(boardLeftX, boardTopY);
 
-        // Flash a horizontal laser beam across the target row before clearing it.
-        gotoxy(boardLeftX, boardTopY + row);
-        if (colorMode) {
-            setTextColor(COLOR_LASER);
-        }
-        for (int c = 0; c < BOARD_WIDTH; ++c) {
-            std::cout << '=';
-        }
-        std::cout.flush();
-        sleepMs(80);
-        if (colorMode) {
-            resetTextColor();
+        if (!isSilentMode()) {
+            // Flash a horizontal laser beam across the target row before clearing it.
+            gotoxy(boardLeftX, boardTopY + row);
+            if (colorMode) {
+                setTextColor(COLOR_LASER);
+            }
+            for (int c = 0; c < BOARD_WIDTH; ++c) {
+                std::cout << '=';
+            }
+            std::cout.flush();
+            sleepMs(80);
+            if (colorMode) {
+                resetTextColor();
+            }
         }
 
         board.clearRow(row);
@@ -321,11 +384,8 @@ int Player::lockAndProcessLines() {
     return cleared;
 }
 
-// Adds garbage rows to the bottom of the board and lifts the falling piece if needed to avoid overlap.
-void Player::receiveGarbageLines(int count) {
-    if (gameOver || count <= 0) return;
-
-    bool survived = board.addGarbageLines(count);
+// Shared post-processing after garbage lines are added to the board.
+void Player::finishGarbageReceive(bool survived) {
     if (!survived) {
         gameOver = true;
     }
@@ -353,8 +413,23 @@ void Player::receiveGarbageLines(int count) {
     }
 }
 
+// Adds garbage rows to the bottom of the board and lifts the falling piece if needed to avoid overlap.
+void Player::receiveGarbageLines(int count) {
+    if (gameOver || count <= 0) return;
+
+    finishGarbageReceive(board.addGarbageLines(count));
+}
+
+// Adds garbage rows with explicit gap columns (used in -save and -load modes).
+void Player::receiveGarbageLines(int count, int hole1, int hole2) {
+    if (gameOver || count <= 0) return;
+
+    finishGarbageReceive(board.addGarbageLines(count, hole1, hole2));
+}
+
 // Draws the bordered info panel frame, player title, and "NEXT:" header.
 void Player::drawInfoPanel() const {
+    if (isSilentMode()) return;
     int panelX = boardLeftX + PANEL_OFFSET_X;
 
     if (colorMode) {
@@ -388,6 +463,7 @@ void Player::drawInfoPanel() const {
 
 // Renders the complete player UI: borders, board, side info panel, NEXT preview, and falling piece.
 void Player::drawFull() {
+    if (isSilentMode()) return;
     board.drawBorders(boardLeftX, boardTopY);
     board.draw(boardLeftX, boardTopY, colorMode);
     drawInfoPanel();
@@ -408,6 +484,7 @@ void Player::drawFull() {
 
 // Renders the active status alert padded/clipped to 16 characters below the side info panel.
 void Player::drawStatusAlert() const {
+    if (isSilentMode()) return;
     static constexpr std::size_t ALERT_WIDTH = 16;
     int alertX = boardLeftX + PANEL_OFFSET_X;
     int alertY = boardTopY + PANEL_HEIGHT + 1;
@@ -451,16 +528,19 @@ void Player::tickStatusAlert() {
         statusMessage.clear();
         statusColor = COLOR_DEFAULT;
 
-        gotoxy(boardLeftX + PANEL_OFFSET_X, boardTopY + PANEL_HEIGHT + 1);
-        if (colorMode) {
-            resetTextColor();
+        if (!isSilentMode()) {
+            gotoxy(boardLeftX + PANEL_OFFSET_X, boardTopY + PANEL_HEIGHT + 1);
+            if (colorMode) {
+                resetTextColor();
+            }
+            std::cout << "                ";
         }
-        std::cout << "                ";
     }
 }
 
 // Prints the player's current score and line count inside the side info panel.
 void Player::updateScoreDisplay() {
+    if (isSilentMode()) return;
     int panelX = boardLeftX + PANEL_OFFSET_X;
 
     if (colorMode) {

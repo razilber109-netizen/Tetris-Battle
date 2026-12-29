@@ -1,10 +1,15 @@
 #include "pch.h"
+#include <cstdio>
 #include <gtest/gtest.h>
 #include "../Board.h"
 #include "../ComputerPlayer.h"
 #include "../GameConfig.h"
+#include "../io_utils.h"
 #include "../PieceSequence.h"
 #include "../Player.h"
+#include "../ReplayManager.h"
+#include "../ReplayPlayer.h"
+#include "../RunConfig.h"
 #include "../Tetromino.h"
 
 TEST(TetrominoTests, RotateClockwiseAndCounterClockwiseRestoreCoordinates)
@@ -219,4 +224,204 @@ TEST(ComputerPlayerTests, EvaluateBoardPenalizesHolesAndRewardsClearedLines)
 
 	EXPECT_LT(holesScore, flatScore);
 	EXPECT_GT(clearedLinesScore, flatScore);
+}
+
+TEST(RunConfigTests, ParseCommandLineArgsHandlesValidAndInvalidCombinations)
+{
+	RunConfig config;
+	std::string error;
+
+	char exe[] = "tetris";
+	char flagPath[] = "-path";
+	char flagLoad[] = "-load";
+	char flagSave[] = "-save";
+	char flagSilent[] = "-silent";
+	char flagUnknown[] = "-foo";
+	char folderTest1[] = "test1";
+	char folderOutDir[] = "out_dir/";
+
+	// No args -> NORMAL mode with default "." folder.
+	char* normalArgs[] = { exe };
+	ASSERT_TRUE(parseCommandLineArgs(1, normalArgs, config, error));
+	EXPECT_EQ(config.mode, RunMode::NORMAL);
+	EXPECT_EQ(config.folderPath, ".");
+	EXPECT_FALSE(config.silent);
+
+	// -path test1 -load -silent
+	char* loadSilentArgs[] = { exe, flagPath, folderTest1, flagLoad, flagSilent };
+	ASSERT_TRUE(parseCommandLineArgs(5, loadSilentArgs, config, error));
+	EXPECT_EQ(config.mode, RunMode::LOAD);
+	EXPECT_EQ(config.folderPath, "test1");
+	EXPECT_TRUE(config.silent);
+	EXPECT_EQ(config.buildFilePath("pieces.seq"), "test1/pieces.seq");
+
+	// -save -path out_dir/
+	char* saveArgs[] = { exe, flagSave, flagPath, folderOutDir };
+	ASSERT_TRUE(parseCommandLineArgs(4, saveArgs, config, error));
+	EXPECT_EQ(config.mode, RunMode::SAVE);
+	EXPECT_EQ(config.buildFilePath("a.moves"), "out_dir/a.moves");
+
+	// Invalid: -silent without -load
+	char* silentOnlyArgs[] = { exe, flagSilent };
+	EXPECT_FALSE(parseCommandLineArgs(2, silentOnlyArgs, config, error));
+	EXPECT_FALSE(error.empty());
+
+	// Invalid: -load and -save together
+	char* bothModesArgs[] = { exe, flagLoad, flagSave };
+	EXPECT_FALSE(parseCommandLineArgs(3, bothModesArgs, config, error));
+	EXPECT_FALSE(error.empty());
+
+	// Invalid: -path without folder argument
+	char* missingPathArgs[] = { exe, flagPath };
+	EXPECT_FALSE(parseCommandLineArgs(2, missingPathArgs, config, error));
+	EXPECT_FALSE(error.empty());
+
+	// Invalid: unknown flag
+	char* unknownArgs[] = { exe, flagUnknown };
+	EXPECT_FALSE(parseCommandLineArgs(2, unknownArgs, config, error));
+	EXPECT_FALSE(error.empty());
+}
+
+TEST(BoardTests, GetHighestOccupiedHeightAndDeterministicGarbageGaps)
+{
+	Board board;
+	EXPECT_EQ(board.getHighestOccupiedHeight(), 0);
+
+	board.lockPiece(Tetromino(TetrominoType::O, 4, BOARD_HEIGHT - 2));
+	EXPECT_EQ(board.getHighestOccupiedHeight(), 2);
+
+	board.lockPiece(Tetromino(TetrominoType::O, 4, 0));
+	EXPECT_EQ(board.getHighestOccupiedHeight(), BOARD_HEIGHT);
+
+	Board garbageBoard;
+	ASSERT_TRUE(garbageBoard.addGarbageLines(2, 1, 8));
+	for (int row = BOARD_HEIGHT - 2; row < BOARD_HEIGHT; ++row)
+	{
+		for (int col = 0; col < BOARD_WIDTH; ++col)
+		{
+			if (col == 1 || col == 8)
+			{
+				EXPECT_EQ(garbageBoard.getCell(row, col), EMPTY_CELL);
+			}
+			else
+			{
+				EXPECT_EQ(garbageBoard.getCell(row, col), GARBAGE_CELL);
+			}
+		}
+	}
+}
+
+TEST(ReplayManagerTests, SaveLoadRoundTripAndResultDiffComparison)
+{
+	ReplayManager writer;
+	writer.recordMove(true, 0, MoveAction::LEFT);
+	writer.recordMove(true, 4, MoveAction::HARD_DROP);
+	writer.recordMove(false, 2, MoveAction::ROTATE_CW);
+	writer.recordMove(false, 5, MoveAction::SOFT_DROP);
+	writer.recordGarbageGaps(2, 7);
+
+	const std::vector<SpawnedPiece> pieces = {
+		{ TetrominoType::T, 4 },
+		{ TetrominoType::DRILL, 2 }
+	};
+	const MatchResult expectedResult = { "A", 42, 6, 420, 20, 180 };
+
+	RunConfig config;
+	config.folderPath = ".";
+	std::string error;
+	ASSERT_TRUE(writer.saveAll(config, pieces, expectedResult, error)) << error;
+
+	ReplayManager reader;
+	std::vector<SpawnedPiece> loadedPieces;
+	ASSERT_TRUE(reader.loadAll(config, loadedPieces, error)) << error;
+
+	ASSERT_EQ(loadedPieces.size(), pieces.size());
+	EXPECT_EQ(loadedPieces[0].type, TetrominoType::T);
+	EXPECT_EQ(loadedPieces[0].spawnX, 4);
+	EXPECT_EQ(loadedPieces[1].type, TetrominoType::DRILL);
+	EXPECT_EQ(loadedPieces[1].spawnX, 2);
+
+	int hole1 = -1;
+	int hole2 = -1;
+	ASSERT_TRUE(reader.getNextGarbageGaps(hole1, hole2));
+	EXPECT_EQ(hole1, 2);
+	EXPECT_EQ(hole2, 7);
+	EXPECT_FALSE(reader.getNextGarbageGaps(hole1, hole2));
+
+	ASSERT_EQ(reader.getPlayerAMoves().size(), 2u);
+	EXPECT_EQ(reader.getPlayerAMoves()[0].cycle, 0);
+	EXPECT_EQ(reader.getPlayerAMoves()[0].action, MoveAction::LEFT);
+	EXPECT_EQ(reader.getPlayerAMoves()[1].cycle, 4);
+	EXPECT_EQ(reader.getPlayerAMoves()[1].action, MoveAction::HARD_DROP);
+
+	ASSERT_EQ(reader.getPlayerBMoves().size(), 2u);
+	EXPECT_EQ(reader.getPlayerBMoves()[0].cycle, 2);
+	EXPECT_EQ(reader.getPlayerBMoves()[0].action, MoveAction::ROTATE_CW);
+	EXPECT_EQ(reader.getPlayerBMoves()[1].cycle, 5);
+	EXPECT_EQ(reader.getPlayerBMoves()[1].action, MoveAction::SOFT_DROP);
+
+	const MatchResult& loadedResult = reader.getExpectedResult();
+	EXPECT_EQ(loadedResult.winner, expectedResult.winner);
+	EXPECT_EQ(loadedResult.endCycle, expectedResult.endCycle);
+	EXPECT_EQ(loadedResult.p1Height, expectedResult.p1Height);
+	EXPECT_EQ(loadedResult.p1Score, expectedResult.p1Score);
+	EXPECT_EQ(loadedResult.p2Height, expectedResult.p2Height);
+	EXPECT_EQ(loadedResult.p2Score, expectedResult.p2Score);
+
+	std::string diff;
+	EXPECT_TRUE(ReplayManager::compareResults(expectedResult, loadedResult, diff));
+	EXPECT_TRUE(diff.empty());
+
+	MatchResult differentWinner = expectedResult;
+	differentWinner.winner = "B";
+	EXPECT_FALSE(ReplayManager::compareResults(expectedResult, differentWinner, diff));
+	EXPECT_FALSE(diff.empty());
+
+	MatchResult differentScore = expectedResult;
+	differentScore.p1Score = 999;
+	EXPECT_FALSE(ReplayManager::compareResults(expectedResult, differentScore, diff));
+	EXPECT_FALSE(diff.empty());
+
+	std::remove("pieces.seq");
+	std::remove("a.moves");
+	std::remove("b.moves");
+	std::remove("expected.result");
+}
+
+TEST(ReplayPlayerTests, ReplaysRecordedMovesDeterministicallyInSilentMode)
+{
+	setSilentMode(true);
+
+	PieceSequence sequence;
+	sequence.loadFixedSequence({
+		{ TetrominoType::O, 4 },
+		{ TetrominoType::LASER, 4 },
+		{ TetrominoType::O, 4 }
+	});
+
+	const std::vector<MoveRecord> moves = {
+		{ 0, MoveAction::LEFT },
+		{ 0, MoveAction::LEFT },
+		{ 1, MoveAction::HARD_DROP },
+		{ 2, MoveAction::HARD_DROP }
+	};
+
+	ReplayPlayer player(PLAYER1_X, BOARDS_Y, sequence, moves, "PLAYER A");
+	player.init();
+
+	EXPECT_FALSE(player.handleKeyPress('d'));
+
+	for (int cycle = 0; cycle <= 2; ++cycle)
+	{
+		while (player.hasPendingCycleAction(cycle))
+		{
+			player.executePendingCycleAction(cycle);
+		}
+	}
+
+	EXPECT_EQ(player.getScore(), 2 * SCORE_HARD_DROP + SCORE_SINGLE);
+	EXPECT_EQ(player.getLinesCleared(), 1);
+	EXPECT_EQ(player.getBoardHeight(), 1);
+
+	setSilentMode(false);
 }

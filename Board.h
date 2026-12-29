@@ -30,8 +30,14 @@ public:
     // Clears an entire row and shifts rows above it downward (used by LaserPiece).
     void clearRow(int row);
 
+    // Pushes existing rows up by count using explicit gap columns; returns false on top overflow.
+    bool addGarbageLines(int count, int hole1, int hole2);
+
     // Pushes existing rows up by count and inserts garbage rows at the bottom; returns false on top overflow.
     bool addGarbageLines(int count);
+
+    // Returns the height of the highest occupied row (0 if empty, up to BOARD_HEIGHT if row 0 is occupied).
+    int getHighestOccupiedHeight() const;
 
     // Safely reads a grid cell, returning -1 if (row, col) is out of bounds.
     int getCell(int row, int col) const {

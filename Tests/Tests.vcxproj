@@ -109,6 +109,9 @@
     <ClCompile Include="..\PieceSequence.cpp" />
     <ClCompile Include="..\Player.cpp" />
     <ClCompile Include="..\point.cpp" />
+    <ClCompile Include="..\ReplayManager.cpp" />
+    <ClCompile Include="..\ReplayPlayer.cpp" />
+    <ClCompile Include="..\RunConfig.cpp" />
     <ClCompile Include="..\Tetromino.cpp" />
     <ClCompile Include="test.cpp" />
     <ClCompile Include="pch.cpp">

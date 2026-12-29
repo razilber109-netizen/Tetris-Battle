@@ -139,6 +139,9 @@
     <ClCompile Include="PieceSequence.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="point.cpp" />
+    <ClCompile Include="ReplayManager.cpp" />
+    <ClCompile Include="ReplayPlayer.cpp" />
+    <ClCompile Include="RunConfig.cpp" />
     <ClCompile Include="Tetromino.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -150,10 +153,14 @@
     <ClInclude Include="PieceSequence.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="point.h" />
+    <ClInclude Include="ReplayManager.h" />
+    <ClInclude Include="ReplayPlayer.h" />
+    <ClInclude Include="RunConfig.h" />
     <ClInclude Include="Tetromino.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="bonus.txt" />
+    <Text Include="file_format.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

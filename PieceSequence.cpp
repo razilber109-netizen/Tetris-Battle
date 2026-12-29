@@ -27,16 +27,35 @@ static TetrominoType generateRandomType() {
     return STANDARD_PIECES[std::rand() % NUM_STANDARD_PIECES];
 }
 
-// Empties the stored sequence so the next match starts fresh.
+// Empties the stored sequence and returns to random generation mode.
 void PieceSequence::reset() {
     sequence.clear();
+    fixedSequence = false;
+}
+
+// Loads a fixed piece list so replay uses the exact recorded sequence.
+void PieceSequence::loadFixedSequence(const std::vector<SpawnedPiece>& entries) {
+    sequence = entries;
+    fixedSequence = true;
+}
+
+// Returns the piece entry at index; extends lazily in random mode or uses a safe fallback if fixed.
+SpawnedPiece PieceSequence::getPieceEntryAt(std::size_t index) {
+    if (fixedSequence) {
+        if (index < sequence.size()) {
+            return sequence[index];
+        }
+        return { TetrominoType::I, SPAWN_X };
+    }
+
+    while (sequence.size() <= index) {
+        sequence.push_back({ generateRandomType(), SPAWN_X });
+    }
+
+    return sequence[index];
 }
 
 // Extends the shared vector on demand until index exists, ensuring both players see the same piece.
 TetrominoType PieceSequence::getPieceAt(std::size_t index) {
-    while (sequence.size() <= index) {
-        sequence.push_back(generateRandomType());
-    }
-
-    return sequence[index];
+    return getPieceEntryAt(index).type;
 }

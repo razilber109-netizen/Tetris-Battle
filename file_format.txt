@@ -1,0 +1,82 @@
+Tetris Battle - Deterministic Replay File Format
+================================================
+
+All replay files for a match live inside a single folder (default: current directory "."
+or the folder passed via "-path <folder>").
+
+--------------------------------------------------------------------------------
+1. pieces.seq
+--------------------------------------------------------------------------------
+Stores the shared random events for the match in chronological order, one record per line:
+
+  PIECE <TYPE> <SPAWN_X>
+    - TYPE:    One of I, O, T, S, Z, J, L, DRILL, LASER
+    - SPAWN_X: Integer column in 0..9 (default 4)
+
+  GARBAGE <HOLE1> <HOLE2>
+    - HOLE1, HOLE2: Two distinct empty gap column indices in 0..9 for each
+                    garbage attack applied during the match.
+
+Example (pieces.seq):
+  PIECE T 4
+  PIECE I 4
+  PIECE O 4
+  PIECE LASER 4
+  GARBAGE 2 7
+  PIECE DRILL 4
+  GARBAGE 0 5
+
+--------------------------------------------------------------------------------
+2. a.moves and b.moves
+--------------------------------------------------------------------------------
+Stores chronological player actions for Player A (left board, a.moves) and
+Player B (right board, b.moves), one action per line:
+
+  <CYCLE> <ACTION>
+    - CYCLE:  0-based game loop cycle number (non-negative integer).
+    - ACTION: One of LEFT, RIGHT, ROTATE_CW, ROTATE_CCW, SOFT_DROP, HARD_DROP.
+
+Example (a.moves):
+  0 LEFT
+  2 LEFT
+  4 ROTATE_CW
+  6 HARD_DROP
+  12 RIGHT
+  15 SOFT_DROP
+
+Example (b.moves):
+  1 RIGHT
+  3 ROTATE_CCW
+  5 HARD_DROP
+  14 LEFT
+  16 HARD_DROP
+
+--------------------------------------------------------------------------------
+3. expected.result
+--------------------------------------------------------------------------------
+Stores the expected final match outcome as 6 key-value lines:
+
+  WINNER <A|B|TIE>
+  END_CYCLE <int>
+  P1_HEIGHT <int>
+  P1_SCORE <int>
+  P2_HEIGHT <int>
+  P2_SCORE <int>
+
+Field definitions:
+  - WINNER:    A (left player won), B (right player won), or TIE.
+  - END_CYCLE: Game loop cycle number on which the match ended.
+  - P1_HEIGHT: Highest occupied row height on Player 1's board
+               (0 if empty, up to 20 if row 0 is occupied).
+  - P1_SCORE:  Final score of Player 1.
+  - P2_HEIGHT: Highest occupied row height on Player 2's board
+               (0 if empty, up to 20 if row 0 is occupied).
+  - P2_SCORE:  Final score of Player 2.
+
+Example (expected.result):
+  WINNER A
+  END_CYCLE 240
+  P1_HEIGHT 6
+  P1_SCORE 1240
+  P2_HEIGHT 20
+  P2_SCORE 520

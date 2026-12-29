@@ -22,6 +22,7 @@ void Point::move(int dirX, int dirY) {
 
 // Draws either customChar (when non-zero) or the stored character at (x, y).
 void Point::draw(char customChar) const {
+    if (isSilentMode()) return;
     gotoxy(x, y);
     std::cout << (customChar != 0 ? customChar : ch);
 }

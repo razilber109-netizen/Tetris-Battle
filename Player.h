@@ -4,6 +4,7 @@
 #include "Tetromino.h"
 #include "GameConfig.h"
 #include "PieceSequence.h"
+#include "ReplayManager.h"
 
 // Indices into a player's control-key array.
 enum KeyIndex {
@@ -39,11 +40,19 @@ public:
     // Runs one AI action tick for computer players; returns lines cleared if a hard drop locked the piece.
     virtual int performTickAction() { return 0; }
 
+    // Polymorphic replay hooks overridden by ReplayPlayer.
+    virtual bool hasPendingCycleAction(int /*cycle*/) const { return false; }
+    virtual int executePendingCycleAction(int /*cycle*/) { return 0; }
+
     // Identifies whether this player is controlled by the AI.
     virtual bool isComputer() const { return false; }
 
+    // Attaches a ReplayManager for recording moves in -save mode.
+    void setRecorder(ReplayManager* rec, bool isPlayerA, const int* cyclePtr);
+
     // Applies incoming garbage lines from the opponent and adjusts/checks the active piece.
     void receiveGarbageLines(int count);
+    void receiveGarbageLines(int count, int hole1, int hole2);
 
     // Redraws the borders, board cells, score header, NEXT preview, and active piece.
     void drawFull();
@@ -61,6 +70,7 @@ public:
     bool isGameOver() const { return gameOver; }
     int  getScore() const { return score; }
     int  getLinesCleared() const { return linesClearedCount; }
+    int  getBoardHeight() const { return board.getHighestOccupiedHeight(); }
     const char* getLabel() const { return label; }
 
 protected:
@@ -83,6 +93,9 @@ protected:
     // Instantly drops currentPiece to the lowest valid row and locks it.
     int  executeHardDrop();
 
+    // Executes a single player action (recording it first when a recorder is attached).
+    int  executeAction(MoveAction action, bool* succeeded = nullptr);
+
 private:
     int boardLeftX;           // Console X coordinate of column 0 of this player's board.
     int boardTopY;            // Console Y coordinate of row 0 of this player's board.
@@ -97,9 +110,15 @@ private:
     std::string statusMessage;
     int statusColor = COLOR_DEFAULT;
     int statusTicksLeft = 0;
+    ReplayManager* recorder = nullptr;
+    bool recordAsPlayerA = true;
+    const int* currentCyclePtr = nullptr;
 
     // Locks currentPiece onto the board, clears full lines, updates score, and spawns the next piece.
     int  lockAndProcessLines();
+
+    // Shared post-processing after garbage lines are added to the board.
+    void finishGarbageReceive(bool survived);
 
     // Advances a DrillPiece by one step: descends, destroys a block below, or vanishes at the floor.
     void handleDrillStep();

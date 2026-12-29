@@ -1,7 +1,10 @@
 #include "GameManager.h"
+#include "ReplayPlayer.h"
 #include "io_utils.h"
+#include <cstdlib>
 #include <iostream>
 #include <string>
+#include <vector>
 #include <conio.h>   
 #include <windows.h>                                                  
 
@@ -22,12 +25,17 @@ static int readKey() {
 }
 
 // Initializes the game manager with no active players and color mode enabled.
-GameManager::GameManager()
-    : pieceSequence(),
+GameManager::GameManager(const RunConfig& config)
+    : runConfig(config),
+    replayManager(),
+    pieceSequence(),
     player1(nullptr),
     player2(nullptr),
     isGamePaused(false),
-    isColorMode(true) {}
+    isColorMode(true),
+    currentCycle(0),
+    tickCounter(0),
+    lastWinnerCode() {}
 
 GameManager::~GameManager() {
     clearPlayers();
@@ -51,25 +59,109 @@ int GameManager::calculateGarbage(int linesCleared) const {
     return GARBAGE_SINGLE;
 }
 
-// Sends garbage lines to the opponent according to the rules in calculateGarbage().
-void GameManager::applyGarbageExchange(int p1Cleared, int p2Cleared) {
-    int p1Garbage = calculateGarbage(p1Cleared);
-    if (p1Garbage > 0) {
-        player1->showStatusAlert("SENT +" + std::to_string(p1Garbage) + " GARB!", COLOR_S);
-        player2->showStatusAlert("+" + std::to_string(p1Garbage) + " GARBAGE IN!", COLOR_Z);
-        player2->receiveGarbageLines(p1Garbage);
+// Delivers garbage lines from attacker to defender using mode-appropriate gap columns.
+void GameManager::deliverGarbage(Player* attacker, Player* defender, int garbageLines) {
+    if (garbageLines <= 0 || defender->isGameOver()) {
+        return;
     }
 
-    int p2Garbage = calculateGarbage(p2Cleared);
-    if (p2Garbage > 0) {
-        player2->showStatusAlert("SENT +" + std::to_string(p2Garbage) + " GARB!", COLOR_S);
-        player1->showStatusAlert("+" + std::to_string(p2Garbage) + " GARBAGE IN!", COLOR_Z);
-        player1->receiveGarbageLines(p2Garbage);
+    attacker->showStatusAlert("SENT +" + std::to_string(garbageLines) + " GARB!", COLOR_S);
+    defender->showStatusAlert("+" + std::to_string(garbageLines) + " GARBAGE IN!", COLOR_Z);
+
+    if (runConfig.mode == RunMode::SAVE) {
+        int hole1 = std::rand() % BOARD_WIDTH;
+        int hole2 = std::rand() % BOARD_WIDTH;
+        while (hole2 == hole1) {
+            hole2 = std::rand() % BOARD_WIDTH;
+        }
+        replayManager.recordGarbageGaps(hole1, hole2);
+        defender->receiveGarbageLines(garbageLines, hole1, hole2);
+    }
+    else if (runConfig.mode == RunMode::LOAD) {
+        int hole1 = 0;
+        int hole2 = 1;
+        if (!replayManager.getNextGarbageGaps(hole1, hole2)) {
+            hole1 = 0;
+            hole2 = 1;
+        }
+        defender->receiveGarbageLines(garbageLines, hole1, hole2);
+    }
+    else {
+        defender->receiveGarbageLines(garbageLines);
     }
 }
 
+// Sends garbage lines to the opponent according to the rules in calculateGarbage().
+void GameManager::applyGarbageExchange(int p1Cleared, int p2Cleared) {
+    deliverGarbage(player1, player2, calculateGarbage(p1Cleared));
+    deliverGarbage(player2, player1, calculateGarbage(p2Cleared));
+}
+
+// Builds a MatchResult snapshot from the finished match state.
+MatchResult GameManager::buildMatchResult() const {
+    MatchResult result;
+    result.winner = lastWinnerCode;
+    result.endCycle = currentCycle;
+    result.p1Height = player1->getBoardHeight();
+    result.p1Score = player1->getScore();
+    result.p2Height = player2->getBoardHeight();
+    result.p2Score = player2->getScore();
+    return result;
+}
+
+// Runs a deterministic replay from files (visual or silent) and returns the exit code.
+int GameManager::runLoadMode() {
+    setSilentMode(runConfig.silent);
+    hideCursor();
+
+    std::vector<SpawnedPiece> loadedPieces;
+    std::string errorMessage;
+    if (!replayManager.loadAll(runConfig, loadedPieces, errorMessage)) {
+        setSilentMode(false);
+        std::cerr << "Error loading replay: " << errorMessage << '\n';
+        return 1;
+    }
+
+    isGamePaused = false;
+    clearPlayers();
+    pieceSequence.loadFixedSequence(loadedPieces);
+
+    player1 = new ReplayPlayer(PLAYER1_X, BOARDS_Y, pieceSequence,
+        replayManager.getPlayerAMoves(), "PLAYER A");
+    player2 = new ReplayPlayer(PLAYER2_X, BOARDS_Y, pieceSequence,
+        replayManager.getPlayerBMoves(), "PLAYER B");
+
+    currentCycle = 0;
+    tickCounter = 0;
+    lastWinnerCode.clear();
+
+    player1->init();
+    player2->init();
+
+    runCurrentMatch();
+
+    setSilentMode(false);
+
+    if (runConfig.silent) {
+        MatchResult actual = buildMatchResult();
+        std::string diff;
+        if (ReplayManager::compareResults(replayManager.getExpectedResult(), actual, diff)) {
+            std::cout << "TEST PASSED\n";
+            return 0;
+        }
+        std::cout << "TEST FAILED\n" << diff;
+        return 1;
+    }
+
+    return 0;
+}
+
 // Displays the main menu in a loop and dispatches the user's selected option.
-void GameManager::run() {
+int GameManager::run() {
+    if (runConfig.mode == RunMode::LOAD) {
+        return runLoadMode();
+    }
+
     hideCursor();
 
     char choice = 0;
@@ -114,6 +206,7 @@ void GameManager::run() {
     clear_screen();
     gotoxy(0, 0);
     std::cout << "Exiting game. Goodbye!\n";
+    return 0;
 }
 
 // Renders the main menu options (showing Continue only when a match is paused).
@@ -249,6 +342,16 @@ void GameManager::startNewGame(GameMode mode) {
         player2 = new ComputerPlayer(PLAYER2_X, BOARDS_Y, pieceSequence, p2Diff, "COMPUTER 2");
     }
 
+    currentCycle = 0;
+    tickCounter = 0;
+    lastWinnerCode.clear();
+
+    if (runConfig.mode == RunMode::SAVE) {
+        replayManager.clear();
+        player1->setRecorder(&replayManager, true, &currentCycle);
+        player2->setRecorder(&replayManager, false, &currentCycle);
+    }
+
     pieceSequence.reset();
     player1->init();
     player2->init();
@@ -311,44 +414,80 @@ bool GameManager::handleGameOverIfNeeded() {
         }
     }
 
+    if (winner == 1) {
+        lastWinnerCode = "A";
+    }
+    else if (winner == 2) {
+        lastWinnerCode = "B";
+    }
+    else {
+        lastWinnerCode = "TIE";
+    }
+
+    if (runConfig.mode == RunMode::SAVE) {
+        MatchResult result = buildMatchResult();
+        std::string saveError;
+        if (!replayManager.saveAll(runConfig, pieceSequence.getRecordedPieces(), result, saveError)) {
+            std::cerr << "Error saving replay: " << saveError << '\n';
+        }
+    }
+
     showGameOverBanner(winner);
     return true;
 }
 
-// Runs the real-time match loop: drains pending keypresses, steps AI, and applies periodic gravity.
+// Runs the real-time match loop: drains pending keypresses, steps AI/replay, and applies periodic gravity.
 void GameManager::gameLoop() {
-    int tickCounter = 0;
-
     while (true) {
-        // Process all buffered keyboard inputs so human players stay responsive.
-        while (_kbhit()) {
-            int rawKey = readKey();
-            if (rawKey < 0) {
-                continue;
+        if (runConfig.mode == RunMode::LOAD) {
+            // Replay recorded moves for this cycle without reading any live keyboard input.
+            while (player1->hasPendingCycleAction(currentCycle)) {
+                int c = player1->executePendingCycleAction(currentCycle);
+                if (resolveTurnOutcome(c, 0)) {
+                    return;
+                }
             }
-            char key = static_cast<char>(rawKey);
-
-            if (key == ESC_KEY){
-                isGamePaused = true;
-                return;
-            }
-
-            int p1Cleared = 0;
-            int p2Cleared = 0;
-            if (!player1->handleKeyPress(key, &p1Cleared)) {
-                player2->handleKeyPress(key, &p2Cleared);
-            }
-
-            if (resolveTurnOutcome(p1Cleared, p2Cleared)) {
-                return;
+            while (player2->hasPendingCycleAction(currentCycle)) {
+                int c = player2->executePendingCycleAction(currentCycle);
+                if (resolveTurnOutcome(0, c)) {
+                    return;
+                }
             }
         }
+        else {
+            // Process all buffered keyboard inputs so human players stay responsive.
+            while (_kbhit()) {
+                int rawKey = readKey();
+                if (rawKey < 0) {
+                    continue;
+                }
+                char key = static_cast<char>(rawKey);
 
-        // Let any computer-controlled player perform one action step when ready.
-        int p1AiCleared = player1->performTickAction();
-        int p2AiCleared = player2->performTickAction();
-        if (resolveTurnOutcome(p1AiCleared, p2AiCleared)) {
-            return;
+                if (key == ESC_KEY) {
+                    isGamePaused = true;
+                    return;
+                }
+
+                int p1Cleared = 0;
+                int p2Cleared = 0;
+                if (!player1->handleKeyPress(key, &p1Cleared)) {
+                    player2->handleKeyPress(key, &p2Cleared);
+                }
+
+                if (resolveTurnOutcome(p1Cleared, p2Cleared)) {
+                    return;
+                }
+            }
+
+            // Let any computer-controlled player perform one action step when ready.
+            int p1AiCleared = player1->performTickAction();
+            if (resolveTurnOutcome(p1AiCleared, 0)) {
+                return;
+            }
+            int p2AiCleared = player2->performTickAction();
+            if (resolveTurnOutcome(0, p2AiCleared)) {
+                return;
+            }
         }
 
         // Advance gravity once every TICKS_PER_STEP sleep intervals.
@@ -367,12 +506,14 @@ void GameManager::gameLoop() {
         player1->tickStatusAlert();
         player2->tickStatusAlert();
 
-        Sleep(SLEEP_MS);
+        currentCycle++;
+        sleepMs(SLEEP_MS);
     }
 }
 
 // Displays the winner banner centered between both boards and waits for a keypress.
 void GameManager::showGameOverBanner(int winner) const {
+    if (isSilentMode()) return;
     static constexpr int BANNER_INNER_WIDTH = 24;
 
     std::string message;
@@ -396,12 +537,17 @@ void GameManager::showGameOverBanner(int winner) const {
     gotoxy(27, 12);
     std::cout << '*' << std::string(leftPad, ' ') << message << std::string(rightPad, ' ') << '*';
     gotoxy(27, 13);
-    std::cout << "**************************";
+    std::cout << "**************************" << std::flush;
+
+    if (runConfig.mode == RunMode::LOAD) {
+        sleepMs(1500);
+        return;
+    }
 
     gotoxy(23, 23);
     std::cout << "Press any key to return to menu..." << std::flush;
 
-    Sleep(400);
+    sleepMs(400);
     while (_kbhit()) {
         readKey();
     }

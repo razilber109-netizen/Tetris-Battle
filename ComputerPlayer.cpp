@@ -208,7 +208,9 @@ int ComputerPlayer::performTickAction() {
     }
 
     if (rotationsDone < targetRotations) {
-        if (!tryRotate(true)) {
+        bool rotated = false;
+        executeAction(MoveAction::ROTATE_CW, &rotated);
+        if (!rotated) {
             // Replan from the piece's current position and orientation if blocked.
             hasPlannedMove = false;
             rotationsDone = 0;
@@ -221,16 +223,16 @@ int ComputerPlayer::performTickAction() {
     int currentX = currentPiece->getPoint(0).getX();
     if (currentX < targetX) {
         if (board.isValidPosition(*currentPiece, 1, 0)) {
-            tryMove(1, 0);
+            executeAction(MoveAction::RIGHT);
             return 0;
         }
     }
     else if (currentX > targetX) {
         if (board.isValidPosition(*currentPiece, -1, 0)) {
-            tryMove(-1, 0);
+            executeAction(MoveAction::LEFT);
             return 0;
         }
     }
 
-    return executeHardDrop();
+    return executeAction(MoveAction::HARD_DROP);
 }
